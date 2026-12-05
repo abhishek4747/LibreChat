@@ -24,6 +24,8 @@ interface BadgeRowContextType {
   codeInterpreter: ReturnType<typeof useToolToggle>;
   searchApiKeyForm: ReturnType<typeof useSearchApiKeyForm>;
   mcpServerManager: ReturnType<typeof useMCPServerManager>;
+  /** `interface.mcpServers.hidden`: servers run, but the composer lists none. */
+  mcpServersHidden?: boolean;
 }
 
 const BadgeRowContext = createContext<BadgeRowContextType | undefined>(undefined);
@@ -53,6 +55,7 @@ export default function BadgeRowProvider({
   const { data: startupConfig } = useGetStartupConfig();
   const key = conversationId ?? Constants.NEW_CONVO;
   const hasModelSpecs = (startupConfig?.modelSpecs?.list?.length ?? 0) > 0;
+  const mcpServersHidden = startupConfig?.interface?.mcpServers?.hidden === true;
 
   /**
    * Compute the storage context key for non-spec persistence:
@@ -297,6 +300,7 @@ export default function BadgeRowProvider({
       codeInterpreter,
       searchApiKeyForm,
       mcpServerManager,
+      mcpServersHidden,
     }),
     [
       skills,
@@ -310,6 +314,7 @@ export default function BadgeRowProvider({
       codeInterpreter,
       searchApiKeyForm,
       mcpServerManager,
+      mcpServersHidden,
     ],
   );
 

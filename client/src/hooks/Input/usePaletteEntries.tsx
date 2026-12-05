@@ -278,6 +278,7 @@ export default function usePaletteEntries({
       artifacts,
       mcpServerManager,
       searchApiKeyForm,
+      mcpServersHidden,
     } = context;
 
     const pushTool = (
@@ -502,7 +503,9 @@ export default function usePaletteEntries({
         tone: getStatusColor(serverName, connectionStatus, isInitializing),
       };
     };
-    if (toolsEnabled && canUseMcp && selectableServers) {
+    /* Hidden servers keep their selection (the model spec's servers still run);
+       only the rows and the chips that would let someone untick them go. */
+    if (toolsEnabled && canUseMcp && !mcpServersHidden && selectableServers) {
       const selected = new Set(mcpValues ?? []);
       const syntheticClick = {
         stopPropagation: () => {},

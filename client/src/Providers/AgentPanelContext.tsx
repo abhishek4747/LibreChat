@@ -37,9 +37,12 @@ export function useAgentPanelContext() {
 export function AgentPanelProvider({
   children,
   observeToolAuthorization = true,
+  initialShowAgentList = false,
 }: {
   children: React.ReactNode;
   observeToolAuthorization?: boolean;
+  /** Open on the list of agents rather than the form (no agent is in the chat). */
+  initialShowAgentList?: boolean;
 }) {
   const localize = useLocalize();
   const location = useLocation();
@@ -61,6 +64,7 @@ export function AgentPanelProvider({
   const [action, setAction] = useState<Action | undefined>(undefined);
   const [activePanel, setActivePanel] = useState<Panel>(Panel.builder);
   const [agent_id, setCurrentAgentId] = useState<string | undefined>(undefined);
+  const [showAgentList, setShowAgentList] = useState(initialShowAgentList);
   const { availableMCPServers, isLoading, availableMCPServersMap, connectionStatus } =
     useMCPServerManager({ observeToolAuthorization: observeVisibleToolAuthorization });
   const { data: startupConfig } = useGetStartupConfig();
@@ -207,6 +211,8 @@ export function AgentPanelProvider({
     setActivePanel,
     endpointsConfig,
     setCurrentAgentId,
+    showAgentList,
+    setShowAgentList,
     availableMCPServers,
     availableMCPServersMap,
   };

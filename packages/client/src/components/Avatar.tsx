@@ -1,8 +1,8 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import type { TUser } from 'librechat-data-provider';
+import { pxToRem, withAppBasePath } from '~/utils';
 import { Skeleton } from './Skeleton';
 import { useAvatar } from '~/hooks';
-import { pxToRem } from '~/utils';
 import { UserIcon } from '~/svgs';
 
 export interface AvatarProps {
@@ -36,7 +36,7 @@ const Avatar: React.FC<AvatarProps> = ({
 
   const imageSrc = useMemo(() => {
     if (!avatarSeed || imageError) return '';
-    return (user?.avatar ?? '') || avatarSrc || '';
+    return withAppBasePath((user?.avatar ?? '') || avatarSrc || '');
   }, [user?.avatar, avatarSrc, avatarSeed, imageError]);
 
   const handleImageLoad = useCallback(() => {

@@ -589,6 +589,22 @@ describe('createImageAuthorizationMiddleware', () => {
     expect(next).toHaveBeenCalledTimes(1);
   });
 
+  it('authorizes an avatar whose base path the proxy stripped before forwarding', async () => {
+    (deps.getBasePath as jest.Mock).mockReturnValue('/chat');
+    (deps.getUserById as jest.Mock)
+      .mockResolvedValueOnce({
+        tenantId: 'tenant-a',
+        avatar: `${USER_AVATAR_PATH}?manual=true`,
+      })
+      .mockResolvedValueOnce({ tenantId: 'tenant-a' });
+    const token = signUser(VIEWER_ID);
+    const middleware = createImageAuthorizationMiddleware({}, deps);
+
+    await middleware(createRequest(USER_AVATAR_PATH, `refreshToken=${token}`), response, next);
+
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
   it('uses the owner principal endpoint config instead of the startup fallback', async () => {
     (deps.getAssistant as jest.Mock).mockResolvedValue({
       _id: '65cfb246f7ecadb8b1e8036e',

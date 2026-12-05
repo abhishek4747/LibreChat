@@ -527,6 +527,16 @@ describe('usePaletteEntries', () => {
   });
 
   describe('servers', () => {
+    it('lists no server, selected or not, when the deployment hides them', () => {
+      const context = fullContext();
+      context.mcpServerManager.mcpValues = ['github'];
+      context.mcpServersHidden = true;
+      mockContext = context;
+      const listed = entries().result.current;
+      expect(listed.some((item) => item.section === 'mcp')).toBe(false);
+      expect(listed.some((item) => item.key === 'builtin:web_search')).toBe(true);
+    });
+
     it('titles a server by its config, falling back to its name', () => {
       const listed = entries().result.current;
       expect(listed.find((item) => item.key === 'mcp:github')?.label).toBe('Github');

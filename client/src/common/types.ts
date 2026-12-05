@@ -174,6 +174,9 @@ export type AgentPanelContextType = {
   setActivePanel: React.Dispatch<React.SetStateAction<Panel>>;
   setCurrentAgentId: React.Dispatch<React.SetStateAction<string | undefined>>;
   agent_id?: string;
+  /** The builder's opening list of agents, shown in place of the form while true. */
+  showAgentList: boolean;
+  setShowAgentList: React.Dispatch<React.SetStateAction<boolean>>;
   /** Runs `start` once the chat it opens is in view: the host closes the mobile drawer first. */
   revealChat: (start: () => void) => void;
   startupConfig?: t.TStartupConfig | null;

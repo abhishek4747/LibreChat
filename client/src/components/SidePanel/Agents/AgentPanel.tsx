@@ -1,6 +1,6 @@
 import React, { useMemo, useCallback, useEffect, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
 import isEqual from 'lodash/isEqual';
+import { ChevronLeft, Plus } from 'lucide-react';
 import { Button, useToastContext } from '@librechat/client';
 import { useWatch, useForm, FormProvider } from 'react-hook-form';
 import {
@@ -485,6 +485,7 @@ export default function AgentPanel() {
     setActivePanel,
     endpointsConfig,
     setCurrentAgentId,
+    setShowAgentList,
     agent_id: current_agent_id,
   } = useAgentPanelContext();
   const defaultStatefulCodeEnvironment =
@@ -1055,6 +1056,20 @@ export default function AgentPanel() {
       >
         <div className="flex-1">
           <div className="flex w-full flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="-ms-2"
+              onClick={() => {
+                setCurrentAgentId(undefined);
+                setShowAgentList(true);
+              }}
+              data-testid="agent-panel-back-to-list"
+            >
+              <ChevronLeft className="me-1 h-4 w-4" aria-hidden="true" />
+              {localize('com_agents_all')}
+            </Button>
             <div className="w-full">
               <AgentSelect
                 createMutation={create}

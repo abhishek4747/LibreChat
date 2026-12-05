@@ -1,14 +1,11 @@
-import { memo, Suspense, useEffect, useRef } from 'react';
-import { Button, Sidebar, Skeleton } from '@librechat/client';
+import { memo, useEffect, useRef } from 'react';
+import { Button, Sidebar } from '@librechat/client';
 import type { NavLink } from '~/common';
 import { CLOSE_SIDEBAR_ID } from '~/components/Chat/Menus/OpenSidebar';
 import { useShortcutAriaKey } from '~/hooks/useKeyboardShortcuts';
-import { lazyWithRecovery } from '~/lib/assets/lazy';
 import { useLocalize } from '~/hooks';
 import Switcher from './Switcher';
 import NewChat from './NewChat';
-
-const AccountSettings = lazyWithRecovery(() => import('~/components/Nav/AccountSettings'));
 
 /**
  * At full width there is nothing beside the drawer left to tap, so this close
@@ -81,9 +78,6 @@ function Header({
         routeActiveId={routeActiveId}
       />
       <NewChat onNewChat={onNewChat} switchToHistory={switchToHistory} />
-      <Suspense fallback={<Skeleton className="size-9 rounded-lg" />}>
-        <AccountSettings collapsed />
-      </Suspense>
     </div>
   );
 }

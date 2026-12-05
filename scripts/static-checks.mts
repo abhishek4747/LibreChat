@@ -923,6 +923,15 @@ async function validateSuppressions(context: CheckContext): Promise<CheckOutcome
  */
 function workflowSelectsWhatItFilters(): string[] {
   const path = '.github/workflows/static-checks.yml';
+  // Rasoi removes upstream's workflows and builds only its own image. There is
+  // no upstream CI trigger to compare here; the remaining local gates still run.
+  if (
+    !existsSync(resolve(ROOT, path)) &&
+    existsSync(resolve(ROOT, '.rasoi/BASE')) &&
+    existsSync(resolve(ROOT, '.github/workflows/rasoi-image.yml'))
+  ) {
+    return [];
+  }
   let workflow: string;
   try {
     workflow = readFileSync(resolve(ROOT, path), 'utf8');

@@ -459,7 +459,12 @@ export function createImageAuthorizationMiddleware(
     next: NextFunction,
   ): Promise<void> {
     try {
-      const imagePath = parseImagePath(req.originalUrl, deps.getBasePath());
+      /* A proxy that strips the base path before forwarding (Caddy's `handle_path`,
+         nginx's `proxy_pass …/`) hands Express `/images/…` even though the browser
+         asked for `<base>/images/…`; the static route below serves it either way, so
+         authorization reads it either way too, as `isStoredUserAvatar` already does. */
+      const imagePath =
+        parseImagePath(req.originalUrl, deps.getBasePath()) ?? parseImagePath(req.originalUrl, '');
       if (!imagePath) {
         if (options.secureImageLinks === false) {
           next();

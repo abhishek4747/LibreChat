@@ -7,15 +7,18 @@ is meant to go upstream and then disappear from here.
 
 ## Branches
 
-| | |
-| --- | --- |
-| `rasoi-main` | **Every custom change, and what the image is built from.** An upstream release, our patches on top, and each later upstream release merged in. The fork's default branch. Only ever fast-forwarded: never rebased, never force-pushed. |
-| `upstream-pr/<topic>` | One fix for upstream, branched from `upstream/dev`, never from `rasoi-main`, and opened as a PR against `dev` (upstream's CONTRIBUTING.md: all contributions target `dev`). |
-| `main`, `dev` | Left as they were at fork time and **never pushed**: a push to either would run upstream's workflows here. |
+|                       |                                                                                                                                                                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rasoi-main`          | **Every custom change, and what the image is built from.** An upstream release, our patches on top, and each later upstream release merged in. The fork's default branch. Only ever fast-forwarded: never rebased, never force-pushed. |
+| `upstream-pr/<topic>` | One fix for upstream, branched from `upstream/dev`, never from `rasoi-main`, and opened as a PR against `dev` (upstream's CONTRIBUTING.md: all contributions target `dev`).                                                            |
+| `main`, `dev`         | Left as they were at fork time and **never pushed**: a push to either would run upstream's workflows here.                                                                                                                             |
 
 `.rasoi/BASE` names the upstream release `rasoi-main` was last brought up to.
 Upstream's own workflows are deleted on `rasoi-main` and stay deleted across
-upgrades; `.github/workflows/rasoi-image.yml` is the only one.
+upgrades; `.github/workflows/rasoi-image.yml` is the only one. The local static
+checks therefore skip comparing the removed upstream workflow's trigger filters
+when `.rasoi/BASE` and the Rasoi image workflow are present. All other local
+checks, including the design-rule suppression audit, still run.
 
 ## A change
 

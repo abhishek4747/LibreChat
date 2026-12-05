@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { useRecoilValue } from 'recoil';
-import { UserIcon, useAvatar, pxToRem } from '@librechat/client';
+import { UserIcon, useAvatar, pxToRem, withAppBasePath } from '@librechat/client';
 import type { IconProps } from '~/common';
 import MessageEndpointIcon from './MessageEndpointIcon';
 import { useLocalize } from '~/hooks';
@@ -22,7 +22,7 @@ const failedUrls = new Set<string>();
 
 function resolveAvatar(userId: string, userAvatar: string, avatarSrc: string): ResolvedAvatar {
   if (!userId) {
-    const imgSrc = userAvatar || avatarSrc;
+    const imgSrc = withAppBasePath(userAvatar || avatarSrc);
     return imgSrc && !failedUrls.has(imgSrc)
       ? { type: 'image', src: imgSrc }
       : { type: 'fallback' };
@@ -33,7 +33,7 @@ function resolveAvatar(userId: string, userAvatar: string, avatarSrc: string): R
     return cached.resolved;
   }
 
-  const imgSrc = userAvatar || avatarSrc;
+  const imgSrc = withAppBasePath(userAvatar || avatarSrc);
   const resolved: ResolvedAvatar =
     imgSrc && !failedUrls.has(imgSrc) ? { type: 'image', src: imgSrc } : { type: 'fallback' };
 

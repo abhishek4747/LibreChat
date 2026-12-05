@@ -1,10 +1,12 @@
-import { memo } from 'react';
+import { memo, Suspense } from 'react';
 import { useRecoilValue } from 'recoil';
 import type { NavLink } from '~/common';
 import { useActivePanel, resolveActivePanel, DEFAULT_PANEL } from '~/Providers';
+import { lazyWithRecovery } from '~/lib/assets/lazy';
 import SearchBar from '~/components/Nav/SearchBar';
-import { cn } from '~/utils';
 import store from '~/store';
+
+const AccountSettings = lazyWithRecovery(() => import('~/components/Nav/AccountSettings'));
 
 /**
  * Search, in reach of a thumb. A flex footer rather than an overlay, so the
@@ -21,19 +23,21 @@ function BottomBar({ links }: { links: NavLink[] }) {
   /** Searching messages only means anything from the conversation list. */
   const showSearch = search.enabled === true && resolveActivePanel(active, links) === DEFAULT_PANEL;
 
-  /** Without search the footer shrinks to the bottom safe-area inset alone, so
-   *  the panel content still stops above the home indicator. */
+  /** Keep the tools and search above the home indicator. */
   return (
     <div
-      className={cn('flex shrink-0 items-center', showSearch && 'px-3 pt-2')}
+      className="border-border-light flex shrink-0 flex-col gap-2 border-t px-3 pt-2"
       style={{
-        paddingBottom: showSearch
-          ? 'calc(0.75rem + env(safe-area-inset-bottom, 0px))'
-          : 'env(safe-area-inset-bottom, 0px)',
+        paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))',
       }}
     >
+      <div className="w-full">
+        <Suspense fallback={null}>
+          <AccountSettings />
+        </Suspense>
+      </div>
       {showSearch && (
-        <div className="min-w-0 flex-1">
+        <div className="w-full min-w-0">
           <SearchBar isSmallScreen={true} />
         </div>
       )}

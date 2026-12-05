@@ -3220,6 +3220,10 @@ const mcpServersSchema = z
     toolsRefreshInterval: z.number().int().nonnegative().max(2_147_483_647).optional(),
     statusRefreshInterval: z.number().int().nonnegative().max(2_147_483_647).optional(),
     placeholder: z.string().optional(),
+    /** Servers still run (a model spec's `mcpServers`, an agent's tools) but no
+     *  chat UI lists them: no MCP side panel, no MCP section or chips in the
+     *  composer. For a deployment whose servers are fixed by the operator. */
+    hidden: z.boolean().optional(),
     use: z.boolean().optional(),
     create: z.boolean().optional(),
     share: z.boolean().optional(),
