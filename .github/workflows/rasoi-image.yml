@@ -1,15 +1,18 @@
-# The one workflow on this fork's `rasoi` branch. Upstream's ~45 workflows are
-# removed by the scaffolding commit (see .rasoi/README.md): they build upstream's
-# images, run upstream's CI and fire on schedules, none of which a fork wants.
+# The one workflow on this fork's `rasoi-main` branch. Upstream's ~45 workflows
+# are removed there (see .rasoi/README.md): they build upstream's images, run
+# upstream's CI and fire on schedules, none of which a fork wants.
 #
-# Pushing a tag `v<upstream>-rasoi.<n>` builds the image rasoi.io runs and pushes
-# it to ghcr.io/<owner>/librechat:<that tag>. A manual run builds the branch it
-# is started on and tags the image `rasoi-<sha>`, for trying something on the box
-# before tagging it.
+# Every push to `rasoi-main` builds the image rasoi.io runs and pushes it to
+# ghcr.io/<owner>/librechat as `:<upstream base>-<short sha>` (the immutable
+# name to deploy) and `:rasoi-main` (always the newest). A tag
+# `v<upstream>-rasoi.<n>` also builds, under that name, for a release worth
+# naming. A manual run builds whatever branch it is started on as
+# `:rasoi-<sha>`, for trying something on the box before it lands.
 name: rasoi image
 
 on:
   push:
+    branches: [rasoi-main]
     tags: ['v*-rasoi.*']
   workflow_dispatch:
 
@@ -19,7 +22,8 @@ permissions:
 
 concurrency:
   group: rasoi-image-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer push to rasoi-main supersedes one still building; tags never do.
+  cancel-in-progress: ${{ github.ref == 'refs/heads/rasoi-main' }}
 
 jobs:
   build:
@@ -28,13 +32,19 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Image name and tag
+      - name: Image names
         id: meta
         run: |
           set -euo pipefail
-          owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
-          if [ "$GITHUB_REF_TYPE" = tag ]; then tag=$GITHUB_REF_NAME; else tag=rasoi-${GITHUB_SHA::12}; fi
-          printf 'image=ghcr.io/%s/librechat:%s\n' "$owner" "$tag" >> "$GITHUB_OUTPUT"
+          image=ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')/librechat
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tags="$image:$GITHUB_REF_NAME"
+          elif [ "$GITHUB_REF_NAME" = rasoi-main ] && [ "$GITHUB_EVENT_NAME" = push ]; then
+            tags="$image:$(cat .rasoi/BASE)-${GITHUB_SHA::7},$image:rasoi-main"
+          else
+            tags="$image:rasoi-${GITHUB_SHA::12}"
+          fi
+          printf 'tags=%s\n' "$tags" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -52,11 +62,11 @@ jobs:
           target: node
           platforms: linux/amd64
           push: true
-          tags: ${{ steps.meta.outputs.image }}
+          tags: ${{ steps.meta.outputs.tags }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - run: echo "Pushed ${{ steps.meta.outputs.image }}" >> "$GITHUB_STEP_SUMMARY"
+      - run: echo "Pushed ${{ steps.meta.outputs.tags }}" | tr , '\n' >> "$GITHUB_STEP_SUMMARY"

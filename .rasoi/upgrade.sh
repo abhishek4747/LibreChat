@@ -1,46 +1,47 @@
 #!/usr/bin/env bash
-# Rebuild the `rasoi` branch on a new upstream release.
+# Bring `rasoi-main` up to a new upstream release, by merging it.
 #
 #   .rasoi/upgrade.sh v0.9.0
 #
-# Makes `rasoi-next` = <new tag> + a fresh scaffolding commit + every patch on
-# `rasoi` after the old base, cherry-picked in order. Nothing is pushed and
-# `rasoi` is not moved: review, test, then follow the steps it prints.
+# Merges the tag into rasoi-main, removes every workflow it brings back except
+# ours, moves .rasoi/BASE, and commits. Nothing is pushed: build it, try it,
+# then `/pp` (or `git push origin rasoi-main`), which starts the image build.
+# A merge never rewrites rasoi-main, so nobody's checkout or /pp needs a force.
 set -euo pipefail
 
 new=${1:?usage: .rasoi/upgrade.sh <upstream tag, e.g. v0.9.0>}
 cd "$(git rev-parse --show-toplevel)"
 
+[ "$(git branch --show-current)" = rasoi-main ] || { echo "check out rasoi-main first" >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "working tree not clean" >&2; exit 1; }
 git fetch -q upstream --tags
+git fetch -q origin rasoi-main
+git merge -q --ff-only origin/rasoi-main
 git rev-parse -q --verify "refs/tags/$new^{commit}" >/dev/null || { echo "no tag $new" >&2; exit 1; }
+old=$(cat .rasoi/BASE)
 
-old=$(git show rasoi:.rasoi/BASE)
-scaffold_subject='rasoi: fork scaffolding'
-patches=$(git log --reverse --format='%H %s' "$old..rasoi" | grep -v " $scaffold_subject" | cut -d' ' -f1 || true)
+git merge --no-ff --no-commit "$new" >/dev/null 2>&1 || true
 
-git checkout -q -B rasoi-next "$new"
-git rm -q -r --ignore-unmatch .github/workflows
-git checkout rasoi -- .github/workflows/rasoi-image.yml .rasoi
+# Upstream's workflows stay out, whether the merge re-added one or conflicted
+# on one we had deleted.
+# (A conflicted file is listed once per merge stage, hence the sort -u.)
+workflows=$(git ls-files .github/workflows | sort -u | grep -vx '.github/workflows/rasoi-image.yml' || true)
+if [ -n "$workflows" ]; then
+  printf '%s\n' "$workflows" | xargs git rm -q -f --ignore-unmatch --
+fi
+
+conflicts=$(git diff --name-only --diff-filter=U)
 printf '%s\n' "$new" > .rasoi/BASE
-git add -A .github/workflows .rasoi
-git commit -q -m "$scaffold_subject on $new"
+git add .rasoi/BASE .github/workflows
 
-for c in $patches; do
-  if ! git cherry-pick -x "$c" >/dev/null; then
-    echo "cherry-pick of $(git log -1 --format='%h %s' "$c") stopped." >&2
-    echo "Resolve, 'git cherry-pick --continue', then re-run the rest by hand:" >&2
-    echo "  remaining: $(echo "$patches" | sed -n "/$c/,\$p" | tail -n +2 | tr '\n' ' ')" >&2
-    exit 1
-  fi
-done
+if [ -n "$conflicts" ]; then
+  echo "Merging $new left conflicts in:" >&2
+  echo "$conflicts" | sed 's/^/  /' >&2
+  echo "Resolve them, then: git add -A && git commit -m 'rasoi: merge upstream $new'" >&2
+  echo "(A patch upstream has since released usually resolves to upstream's side.)" >&2
+  exit 1
+fi
 
-cat <<MSG
-rasoi-next is $new + $(echo "$patches" | grep -c . || true) patch(es). When it builds and works:
-
-  git branch -f rasoi rasoi-next && git checkout rasoi
-  git push --force-with-lease origin rasoi
-  git tag $new-rasoi.1 && git push origin $new-rasoi.1
-
-then set the image in rasoi-labs' ops/scripts/chat/docker-compose.yml.
-MSG
+git commit -q -m "rasoi: merge upstream $new (was $old)"
+echo "rasoi-main now has $new. Build and try it, then /pp to push and build the image."
+echo "Read upstream's release notes for librechat.yaml changes before deploying."
