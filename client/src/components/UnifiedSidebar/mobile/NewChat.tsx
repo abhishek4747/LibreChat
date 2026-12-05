@@ -4,6 +4,7 @@ import { Button, TooltipAnchor } from '@librechat/client';
 import { useShortcutAriaKey } from '~/hooks/useKeyboardShortcuts';
 import { useActivePanel, DEFAULT_PANEL } from '~/Providers';
 import useNewChat from '~/hooks/Conversations/useNewChat';
+import { withBasePath } from '~/utils/redirect';
 import { useLocalize } from '~/hooks';
 
 /**
@@ -60,7 +61,7 @@ function NewChat({
       render={
         <Button asChild variant="ghost" size="icon" className="h-9 w-9 shrink-0">
           <a
-            href="/c/new"
+            href={withBasePath('/c/new')}
             data-testid="nav-new-chat-fab"
             aria-label={localize('com_ui_new_chat')}
             aria-keyshortcuts={newChatAriaKey}

@@ -145,6 +145,27 @@ describe('ExpandedPanel', () => {
     localStorage.clear();
   });
 
+  describe('new chat link', () => {
+    afterEach(() => {
+      document.querySelector('base')?.remove();
+    });
+
+    /* A modified click or "open in new tab" follows the raw href, which a
+       root-absolute `/c/new` would send past a sub-path deployment. */
+    it('keeps the deployment base path in its href', () => {
+      const base = document.createElement('base');
+      base.setAttribute('href', '/librechat/');
+      document.head.appendChild(base);
+      renderPanel();
+      expect(screen.getByTestId('new-chat-button')).toHaveAttribute('href', '/librechat/c/new');
+    });
+
+    it('stays /c/new at the root', () => {
+      renderPanel();
+      expect(screen.getByTestId('new-chat-button')).toHaveAttribute('href', '/c/new');
+    });
+  });
+
   describe('sidebar toggle button', () => {
     it('collapses without forwarding the click event as an afterSlide callback', () => {
       const { onCollapse } = renderPanel({ expanded: true });

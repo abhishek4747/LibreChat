@@ -13,6 +13,7 @@ import {
 import type { TLoginUser, TStartupConfig } from 'librechat-data-provider';
 import type { TAuthContext } from '~/common';
 import { useResendVerificationEmail, useGetStartupConfig } from '~/data-provider';
+import { withBasePath } from '~/utils/redirect';
 import { validateEmail } from '~/utils';
 import { useLocalize } from '~/hooks';
 
@@ -152,7 +153,7 @@ const LoginForm: React.FC<TLoginFormProps> = ({ onSubmit, startupConfig, error, 
         </div>
         {startupConfig.passwordResetEnabled && (
           <a
-            href="/forgot-password"
+            href={withBasePath('/forgot-password')}
             className="text-accent-primary hover:text-accent-primary-hover hover:decoration-accent-primary-hover focus:text-accent-primary-hover focus:decoration-accent-primary-hover inline-flex p-1 text-sm font-medium underline decoration-transparent transition-all duration-200"
           >
             {localize('com_auth_password_forgot')}

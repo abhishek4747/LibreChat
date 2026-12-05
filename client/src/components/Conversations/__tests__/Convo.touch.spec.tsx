@@ -370,4 +370,18 @@ describe('Conversation row activation', () => {
       expect(mockNavigate).not.toHaveBeenCalled();
     },
   );
+
+  it('keeps the deployment base path when opening a chat in a new tab', () => {
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    const base = document.createElement('base');
+    base.setAttribute('href', '/librechat/');
+    document.head.appendChild(base);
+    try {
+      renderRow();
+      fireEvent.click(screen.getByText(conversation.title!), { ctrlKey: true });
+      expect(open).toHaveBeenCalledWith(`${window.location.origin}/librechat/c/convo-1`, '_blank');
+    } finally {
+      base.remove();
+    }
+  });
 });

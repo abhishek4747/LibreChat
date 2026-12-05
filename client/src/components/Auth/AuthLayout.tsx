@@ -5,6 +5,7 @@ import { hasPublishedPolicies } from '~/utils/policies';
 import { TranslationKeys, useLocalize } from '~/hooks';
 import SocialLoginRender from './SocialLoginRender';
 import { BlinkAnimation } from './BlinkAnimation';
+import { withBasePath } from '~/utils/redirect';
 import LegalConsent from './LegalConsent';
 import { Banner } from '../Banners';
 import Footer from './Footer';
@@ -69,7 +70,7 @@ function AuthLayout({
             {localize('com_auth_error_invalid_reset_token')}{' '}
             <a
               className="text-accent-primary font-semibold hover:underline"
-              href="/forgot-password"
+              href={withBasePath('/forgot-password')}
             >
               {localize('com_auth_click_here')}
             </a>{' '}

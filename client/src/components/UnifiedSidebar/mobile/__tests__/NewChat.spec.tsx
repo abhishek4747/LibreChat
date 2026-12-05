@@ -101,6 +101,27 @@ describe('mobile header new chat', () => {
     expect(onNewChat).not.toHaveBeenCalled();
     expect(mockNewConversation).not.toHaveBeenCalled();
   });
+
+  /** The new tab a modified click opens follows the href, so it carries the
+   *  deployment's base path rather than a root-absolute `/c/new`. */
+  it('keeps the deployment base path in the href', () => {
+    const base = document.createElement('base');
+    base.setAttribute('href', '/librechat/');
+    document.head.appendChild(base);
+    try {
+      render(
+        <QueryClientProvider client={queryClient}>
+          <RecoilRoot>
+            <NewChat onNewChat={jest.fn()} switchToHistory={true} />
+          </RecoilRoot>
+        </QueryClientProvider>,
+      );
+      expect(screen.getByTestId('nav-new-chat-fab')).toHaveAttribute('href', '/librechat/c/new');
+    } finally {
+      base.remove();
+    }
+  });
+
   /** The host supplies the "new chat returns to the chat list" preference;
    *  the switch-back rides the same afterSlide as the reset. */
   it.each([
