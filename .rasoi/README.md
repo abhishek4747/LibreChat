@@ -82,7 +82,7 @@ through a pull request.
   <model>" for a spec chat (`hooks/Input/useTextarea.ts`), and
   `interface.rasoiStarters` names rasoi.io's suggestions, drawn under the
   composer by `Chat/Input/RasoiStarters.tsx` through `ChatPane`'s
-  `startersBelow` slot, in the space the usage card chose, falling back to a
+  `startersBelow` slot, in Just you (where a chat always is), falling back to a
   spec's `conversation_starters`. The first two are upstream candidates.
 - `OPENID_BACKCHANNEL_LOGOUT` adds `POST /oauth/openid/backchannel-logout`
   (`packages/api/src/auth/openid/backchannel.ts`): a logout token from the
@@ -94,15 +94,15 @@ through a pull request.
 
 `interface.rasoiUsage: /api/ai` puts a usage ring at the top of the left rail's
 bottom tools (a row in the phone drawer), drawn with LibreChat's own composer
-gauge; it opens a card (`client/src/components/Nav/RasoiUsage.tsx`) whose top
-half is a *usage source* list (Just you, each family, and a "Your own API key"
-row marked Soon, rasoi-labs ROADMAP PLAT14) and whose bottom half is the chosen
-source's weekly limit, credits and two links, *Usage & limits* (the context's
-`pages.usage`, with the chosen source) and *All my requests* (`pages.requests`,
-every space's; `pages.projects` from an older platform). It reads `GET <prefix>/context` and
-`GET <prefix>/usage` and switches with `PUT <prefix>/context`, all on the
-platform's own origin and session, so family permissions and quota calculation
-keep one source. It is optional and accepts only a same-origin path.
+gauge; it opens a card (`client/src/components/Nav/RasoiUsage.tsx`) with the
+person's weekly limit, credits and two links, *Usage & limits* (the context's
+`pages.usage`) and *All my requests* (`pages.requests`, every space's;
+`pages.projects` from an older platform). rasoi.io keeps one allowance per
+person, spent in Just you and every family, so there is nothing to switch: the
+*usage source* list it had (Just you, each family, a "Your own API key" row
+marked Soon) was removed on 6 December 2026. It reads `GET <prefix>/context`
+and `GET <prefix>/usage`, both on the platform's own origin and session, so
+family permissions and quota calculation keep one source. It is optional and accepts only a same-origin path.
 `interface.rasoiPanel`, the framed panel it replaced (December 2026), is still
 accepted so an older config parses, and ignored.
 All provider traffic is configured as the `Rasoi` custom endpoint to the

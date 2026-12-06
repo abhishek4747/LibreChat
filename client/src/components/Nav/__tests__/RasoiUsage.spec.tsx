@@ -41,11 +41,8 @@ jest.mock('@librechat/chat/components', () => ({
 import RasoiUsage from '../RasoiUsage';
 
 const CONTEXT = {
-  spaces: [
-    { id: 'me', name: 'Asha', kind: 'personal' },
-    { id: 'fam', name: "Asha's Parents", kind: 'family' },
-  ],
-  selected: 'fam',
+  spaces: [{ id: 'me', name: 'Just you', kind: 'personal' }],
+  selected: 'me',
   configured: true,
   pages: { usage: '/chat/usage', projects: '/chat/requests', requests: '/chat/requests' },
 };
@@ -53,7 +50,7 @@ const USAGE = {
   percent: 42,
   used: 2_100_000,
   reserved: 0,
-  limit: 5_000_000,
+  limit: 5_000_000, // any figure: the runtime's limit is read, never assumed
   resets_at: '2026-12-07T00:00:00+05:30',
   timezone: 'Asia/Kolkata',
 };
@@ -93,7 +90,7 @@ describe('RasoiUsage', () => {
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  it('fills the ring from the selected source, asking with that space', async () => {
+  it("fills the ring from the person's one allowance, naming no space", async () => {
     renderUsage();
     await waitFor(() => expect(screen.getByTestId('gauge')).toHaveAttribute('data-percent', '42'));
     expect(screen.getByTestId('nav-rasoi-usage')).toHaveAttribute(
@@ -101,19 +98,20 @@ describe('RasoiUsage', () => {
       'com_rasoi_usage_label:42',
     );
     const usage = calls.find((c) => c.url === '/api/ai/usage');
-    expect((usage?.init.headers as Record<string, string>)['X-Space']).toBe('fam');
+    expect(usage?.init.headers).not.toHaveProperty('X-Space');
   });
 
-  it('opens a card listing every source, the coming key slot, the reading and the links', async () => {
+  it('opens a card with the reading and the links, and no source to choose', async () => {
     renderUsage();
     await waitFor(() => expect(screen.getByTestId('gauge')).toHaveAttribute('data-percent', '42'));
     fireEvent.click(screen.getByTestId('nav-rasoi-usage'));
 
     expect(await screen.findByTestId('rasoi-usage-card')).toBeInTheDocument();
-    expect(screen.getByTestId('rasoi-usage-source-fam')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('rasoi-usage-source-me')).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByTestId('rasoi-usage-own-key')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('com_rasoi_usage_credits:2,100,5,000')).toBeInTheDocument();
+    expect(screen.queryByText('com_rasoi_usage_source')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('rasoi-usage-source-me')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('rasoi-usage-own-key')).not.toBeInTheDocument();
+    expect(calls.some((c) => c.init.method && c.init.method !== 'GET')).toBe(false);
   });
 
   it('counts credits at the ratio the runtime gives, never a fixed one', async () => {
@@ -124,26 +122,13 @@ describe('RasoiUsage', () => {
     expect(await screen.findByText('com_rasoi_usage_credits:4,200,10,000')).toBeInTheDocument();
     expect(screen.getByText('com_rasoi_usage_manage').closest('a')).toHaveAttribute(
       'href',
-      '/chat/usage?family=fam',
+      '/chat/usage',
     );
     // All my requests is every space's, so it carries no family.
     expect(screen.getByText('com_rasoi_usage_requests').closest('a')).toHaveAttribute(
       'href',
       '/chat/requests',
     );
-  });
-
-  it('switches the source with a write rasoi.io accepts from its own origin', async () => {
-    renderUsage();
-    await waitFor(() => expect(screen.getByTestId('gauge')).toHaveAttribute('data-percent', '42'));
-    fireEvent.click(screen.getByTestId('nav-rasoi-usage'));
-    fireEvent.click(await screen.findByTestId('rasoi-usage-source-me'));
-
-    await waitFor(() => expect(calls.some((c) => c.init.method === 'PUT')).toBe(true));
-    const put = calls.find((c) => c.init.method === 'PUT');
-    expect(put?.url).toBe('/api/ai/context');
-    expect(put?.init.headers).toMatchObject({ 'X-Rasoi': '1', 'X-Space': 'me' });
-    expect(put?.init.credentials).toBe('same-origin');
   });
 
   it('labels itself as a row in the drawer', async () => {

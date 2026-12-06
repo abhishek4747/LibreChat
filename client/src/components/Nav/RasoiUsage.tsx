@@ -1,8 +1,8 @@
 import { memo, useRef } from 'react';
 import * as Ariakit from '@ariakit/react';
 import { ContextGauge as Gauge } from '@librechat/chat/components';
-import { ArrowRight, Check, KeyRound, User, Users } from 'lucide-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { Button, Progress, Skeleton, TooltipAnchor } from '@librechat/client';
 import useDirection, { inlineSide } from '~/hooks/Nav/useDirection';
 import { useGetStartupConfig } from '~/data-provider';
@@ -10,21 +10,17 @@ import { useLocalize } from '~/hooks';
 import { cn } from '~/utils';
 
 /**
- * rasoi: who pays for this chat, and how much of it is left.
+ * rasoi: how much of this week's allowance is left.
  *
- * rasoi.io keeps the allowances (one per person, one per family) and, later,
- * (ROADMAP AI-BYOK) the keys people bring of their own; `interface.rasoiUsage` names the
+ * rasoi.io keeps one weekly allowance per person, spent by everything they ask
+ * for in Just you and in every family — there is no family allowance, so there
+ * is no source to choose (6 December 2026). `interface.rasoiUsage` names the
  * same-origin prefix of its JSON (`/api/ai`). The rail shows a ring, the way
- * the composer shows context, and the card behind it is a *usage source*
- * switcher above the reading for whichever source is chosen. A key someone
- * brings is a source like an allowance, so it is a row in the same list, not a
- * second screen. Unset, nothing renders.
+ * the composer shows context, and the card behind it is the reading and two
+ * links. Unset, nothing renders.
  */
 
-type Space = { id: string; name: string; kind: 'personal' | 'family' };
 type Context = {
-  spaces: Space[];
-  selected: string;
   configured: boolean;
   pages?: { usage?: string; projects?: string; requests?: string };
 };
@@ -50,18 +46,9 @@ function isSamePath(path?: string): path is string {
   return !!path && path.startsWith('/') && !path.startsWith('//') && !path.includes('\\');
 }
 
-async function call<T>(url: string, init: { method?: string; space?: string } = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (init.method && init.method !== 'GET') {
-    // rasoi.io's CSRF check for a write from its own origin.
-    headers['X-Rasoi'] = '1';
-  }
-  if (init.space) {
-    headers['X-Space'] = init.space;
-  }
+async function call<T>(url: string): Promise<T> {
   const response = await fetch(url, {
-    method: init.method ?? 'GET',
-    headers,
+    headers: { Accept: 'application/json' },
     credentials: 'same-origin',
   });
   const data = await response.json().catch(() => null);
@@ -80,11 +67,10 @@ function useRasoiUsage(base: string | null) {
     staleTime: REFRESH_MS,
     retry: 1,
   });
-  const space = context.data?.selected;
   const usage = useQuery<Usage>({
-    queryKey: ['rasoiUsage', 'usage', base, space],
-    queryFn: () => call<Usage>(`${base}/usage`, { space }),
-    enabled: base != null && !!space && context.data?.configured === true,
+    queryKey: ['rasoiUsage', 'usage', base],
+    queryFn: () => call<Usage>(`${base}/usage`),
+    enabled: base != null && context.data?.configured === true,
     refetchInterval: REFRESH_MS,
     refetchIntervalInBackground: false,
     retry: 1,
@@ -108,74 +94,6 @@ function formatCredits(value: number, perUsd?: number, locale?: string) {
 
 const rowClass =
   'flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm transition-colors';
-
-function SourceRow({
-  space,
-  selected,
-  busy,
-  onSelect,
-}: {
-  space: Space;
-  selected: boolean;
-  busy: boolean;
-  onSelect: (id: string) => void;
-}) {
-  const localize = useLocalize();
-  const Icon = space.kind === 'family' ? Users : User;
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      disabled={busy}
-      data-testid={`rasoi-usage-source-${space.id}`}
-      className={cn(
-        rowClass,
-        'hover:bg-surface-hover focus-visible:ring-text-primary focus-visible:ring-2 focus-visible:outline-hidden',
-      )}
-      onClick={() => !selected && onSelect(space.id)}
-    >
-      <Icon className="text-text-secondary size-4 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        <span className="text-text-primary block truncate">
-          {space.kind === 'personal' ? localize('com_rasoi_usage_just_you') : space.name}
-        </span>
-        <span className="text-text-secondary block text-xs">
-          {localize(
-            space.kind === 'family'
-              ? 'com_rasoi_usage_family_allowance'
-              : 'com_rasoi_usage_your_allowance',
-          )}
-        </span>
-      </span>
-      <Check
-        className={cn('size-4 shrink-0', selected ? 'text-text-primary' : 'invisible')}
-        aria-hidden="true"
-      />
-    </button>
-  );
-}
-
-function OwnKeyRow() {
-  const localize = useLocalize();
-  /** Until rasoi.io holds keys, the row is there so people know it's coming,
-   *  and so a key is learnt as one more source rather than a separate setting. */
-  return (
-    <div
-      aria-disabled="true"
-      className={cn(rowClass, 'text-text-tertiary cursor-default')}
-      data-testid="rasoi-usage-own-key"
-    >
-      <KeyRound className="size-4 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate">{localize('com_rasoi_usage_own_key')}</span>
-        <span className="block text-xs">{localize('com_rasoi_usage_own_key_hint')}</span>
-      </span>
-      <span className="border-border-medium text-text-secondary text-2xs shrink-0 rounded-full border px-1.5 py-0.5 leading-none">
-        {localize('com_rasoi_usage_soon')}
-      </span>
-    </div>
-  );
-}
 
 function Reading({ usage }: { usage: ReturnType<typeof useRasoiUsage>['usage'] }) {
   const localize = useLocalize();
@@ -243,21 +161,15 @@ function Reading({ usage }: { usage: ReturnType<typeof useRasoiUsage>['usage'] }
   );
 }
 
-function Card({ base, query }: { base: string; query: ReturnType<typeof useRasoiUsage> }) {
+function Card({ query }: { query: ReturnType<typeof useRasoiUsage> }) {
   const localize = useLocalize();
-  const client = useQueryClient();
   const { context, usage } = query;
-  const choose = useMutation({
-    mutationFn: (space: string) => call(`${base}/context`, { method: 'PUT', space }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['rasoiUsage'] }),
-  });
 
   if (context.isLoading) {
     return (
       <div className="grid gap-2 p-1">
-        <Skeleton className="h-3 w-20" />
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-9 w-full" />
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-2 w-full rounded-full" />
       </div>
     );
   }
@@ -269,41 +181,15 @@ function Card({ base, query }: { base: string; query: ReturnType<typeof useRasoi
     );
   }
   const data = context.data;
-  const pageFor = (path?: string) =>
-    isSamePath(path) ? `${path}?family=${encodeURIComponent(data.selected)}` : null;
-  const usagePage = pageFor(data.pages?.usage);
-  // Every request the person made, in every space: not the selected one's, so
-  // no ?family. `projects` is where an older rasoi.io names it.
+  const usagePath = data.pages?.usage;
+  const usagePage = isSamePath(usagePath) ? usagePath : null;
+  // Every request the person made, in every space. `projects` is where an
+  // older rasoi.io names it.
   const requestsPath = data.pages?.requests ?? data.pages?.projects;
   const requestsPage = isSamePath(requestsPath) ? requestsPath : null;
 
   return (
     <div className="flex flex-col gap-2" data-testid="rasoi-usage-card">
-      <div>
-        <h3 className="text-text-secondary px-2 pb-1 text-xs font-medium">
-          {localize('com_rasoi_usage_source')}
-        </h3>
-        <div className="flex flex-col" role="group" aria-label={localize('com_rasoi_usage_source')}>
-          {data.spaces.map((space) => (
-            <SourceRow
-              key={space.id}
-              space={space}
-              selected={space.id === data.selected}
-              busy={choose.isLoading}
-              onSelect={(id) => choose.mutate(id)}
-            />
-          ))}
-          <OwnKeyRow />
-        </div>
-        {choose.isError && (
-          <p className="text-text-destructive px-2 pt-1 text-xs" role="alert">
-            {choose.error instanceof Error
-              ? choose.error.message
-              : localize('com_rasoi_usage_error')}
-          </p>
-        )}
-      </div>
-      <div className="border-border-light border-t" role="separator" />
       {data.configured ? (
         <Reading usage={usage} />
       ) : (
@@ -411,7 +297,7 @@ function RasoiUsage({ collapsed = false }: { collapsed?: boolean }) {
           'data-[leave]:scale-95 data-[leave]:opacity-0',
         )}
       >
-        <Card base={base} query={query} />
+        <Card query={query} />
       </Ariakit.Popover>
     </>
   );

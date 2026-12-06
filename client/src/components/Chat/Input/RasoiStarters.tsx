@@ -15,8 +15,8 @@ import store from '~/store';
  * rasoi: the deployment's suggested first messages, under the composer on the
  * welcome screen (`interface.rasoiStarters`, ROADMAP PLAT16 in rasoi-labs).
  *
- * rasoi.io answers from the person's own apps in the space the chat pays from
- * (the usage card's choice, sent as `X-Space`), one per app, so the list says
+ * rasoi.io answers from the person's own apps in the chat's space (the
+ * context's `selected`, sent as `X-Space`; Just you since 6 December 2026), one per app, so the list says
  * which app each comes from with its monogram in the app's accent. `ask` sends
  * the text; `fill` puts it in the composer with its `___` selected, to type over.
  * If the request fails, the model spec's own `conversation_starters` are shown
