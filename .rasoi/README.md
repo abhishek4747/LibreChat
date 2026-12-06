@@ -97,7 +97,9 @@ bottom tools (a row in the phone drawer), drawn with LibreChat's own composer
 gauge; it opens a card (`client/src/components/Nav/RasoiUsage.tsx`) whose top
 half is a *usage source* list (Just you, each family, and a "Your own API key"
 row marked Soon, rasoi-labs ROADMAP PLAT14) and whose bottom half is the chosen
-source's weekly limit, credits and links. It reads `GET <prefix>/context` and
+source's weekly limit, credits and two links, *Usage & limits* (the context's
+`pages.usage`, with the chosen source) and *All my requests* (`pages.requests`,
+every space's; `pages.projects` from an older platform). It reads `GET <prefix>/context` and
 `GET <prefix>/usage` and switches with `PUT <prefix>/context`, all on the
 platform's own origin and session, so family permissions and quota calculation
 keep one source. It is optional and accepts only a same-origin path.

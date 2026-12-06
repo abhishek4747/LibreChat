@@ -47,7 +47,7 @@ const CONTEXT = {
   ],
   selected: 'fam',
   configured: true,
-  pages: { usage: '/chat/usage', projects: '/chat/projects' },
+  pages: { usage: '/chat/usage', projects: '/chat/requests', requests: '/chat/requests' },
 };
 const USAGE = {
   percent: 42,
@@ -115,6 +115,11 @@ describe('RasoiUsage', () => {
     expect(screen.getByText('com_rasoi_usage_manage').closest('a')).toHaveAttribute(
       'href',
       '/chat/usage?family=fam',
+    );
+    // All my requests is every space's, so it carries no family.
+    expect(screen.getByText('com_rasoi_usage_requests').closest('a')).toHaveAttribute(
+      'href',
+      '/chat/requests',
     );
   });
 

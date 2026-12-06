@@ -26,7 +26,7 @@ type Context = {
   spaces: Space[];
   selected: string;
   configured: boolean;
-  pages?: { usage?: string; projects?: string };
+  pages?: { usage?: string; projects?: string; requests?: string };
 };
 type Usage = {
   percent: number;
@@ -265,7 +265,10 @@ function Card({ base, query }: { base: string; query: ReturnType<typeof useRasoi
   const pageFor = (path?: string) =>
     isSamePath(path) ? `${path}?family=${encodeURIComponent(data.selected)}` : null;
   const usagePage = pageFor(data.pages?.usage);
-  const projectsPage = pageFor(data.pages?.projects);
+  // Every request the person made, in every space: not the selected one's, so
+  // no ?family. `projects` is where an older rasoi.io names it.
+  const requestsPath = data.pages?.requests ?? data.pages?.projects;
+  const requestsPage = isSamePath(requestsPath) ? requestsPath : null;
 
   return (
     <div className="flex flex-col gap-2" data-testid="rasoi-usage-card">
@@ -299,7 +302,7 @@ function Card({ base, query }: { base: string; query: ReturnType<typeof useRasoi
       ) : (
         <p className="text-text-secondary px-2 text-xs">{localize('com_rasoi_usage_off')}</p>
       )}
-      {(usagePage || projectsPage) && (
+      {(usagePage || requestsPage) && (
         <>
           <div className="border-border-light border-t" role="separator" />
           <div className="flex flex-col">
@@ -313,13 +316,13 @@ function Card({ base, query }: { base: string; query: ReturnType<typeof useRasoi
                 <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
               </a>
             )}
-            {projectsPage && (
+            {requestsPage && (
               <a
-                href={projectsPage}
+                href={requestsPage}
                 target="_top"
                 className={cn(rowClass, 'text-text-primary hover:bg-surface-hover justify-between')}
               >
-                {localize('com_rasoi_usage_projects')}
+                {localize('com_rasoi_usage_requests')}
                 <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
               </a>
             )}

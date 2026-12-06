@@ -14,7 +14,7 @@
   "com_rasoi_usage_credits": "{{0}} of {{1}} credits",
   "com_rasoi_usage_pending": "{{0}} credits held for replies in progress",
   "com_rasoi_usage_manage": "Usage & limits",
-  "com_rasoi_usage_projects": "Projects",
+  "com_rasoi_usage_requests": "All my requests",
   "com_rasoi_usage_off": "AI usage isn't set up on this server yet.",
   "com_rasoi_usage_error": "Couldn't load your usage. Try again in a moment.",
   "com_ui_agent_actions": "Agent actions",
