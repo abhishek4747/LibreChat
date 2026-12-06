@@ -69,6 +69,19 @@ get worktrees beside it (`~/Work/LibreChat-pr`). `origin` is this fork;
 nothing is ever pushed there by accident: upstream only ever hears from us
 through a pull request.
 
+## What rasoi.io's /chat relies on here (6 December 2026)
+
+- `interface.customStylesheet` links an operator stylesheet after the app's
+  (`packages/api/src/html/stylesheet.ts`); rasoi.io's `/css/chat-frame.css` hides
+  the wide-screen sidebar while `/chat` frames LibreChat. Upstream candidate.
+- `ThemeProvider` repaints on a `storage` event for `color-theme`, so the frame
+  follows rasoi.io's dark mode live. Upstream candidate.
+- `OPENID_BACKCHANNEL_LOGOUT` adds `POST /oauth/openid/backchannel-logout`
+  (`packages/api/src/auth/openid/backchannel.ts`): a logout token from the
+  provider retires every token of that subject, as a password reset does, and
+  deletes its refresh sessions. rasoi.io's `/oidc` sends one on sign-out.
+  Upstream candidate (sessions are ended per subject, not per `sid`).
+
 ## Central AI runtime
 
 `interface.rasoiUsage: /api/ai` puts a usage ring at the top of the left rail's

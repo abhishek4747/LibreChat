@@ -11,6 +11,7 @@ const {
   requirePreAuthTenantContext,
   createOpenIDCallbackAuthenticator,
   createSetBalanceConfig,
+  isEnabled,
 } = require('@librechat/api');
 const {
   checkDomainAllowed,
@@ -29,6 +30,17 @@ const setBalanceConfig = createSetBalanceConfig({
 });
 
 const router = express.Router();
+
+/**
+ * OpenID Connect back-channel logout (`OPENID_BACKCHANNEL_LOGOUT`): the provider
+ * posts a signed logout token when a person signs out there. Ahead of the
+ * routes' rate limiter, because every one of these comes from the provider's
+ * single address and none is a person signing in.
+ */
+if (isEnabled(process.env.OPENID_BACKCHANNEL_LOGOUT)) {
+  const { backchannelLogout } = require('~/server/controllers/auth/backchannel');
+  router.post('/openid/backchannel-logout', backchannelLogout);
+}
 
 const domains = {
   client: process.env.DOMAIN_CLIENT,
