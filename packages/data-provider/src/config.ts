@@ -1138,7 +1138,11 @@ function validateEnabledOidc(
 }
 
 const remoteApiOidcSchema = oidcAccessTokenSchema
-  .extend({ scope: remoteApiOidcScopeSchema.optional() })
+  .extend({
+    scope: remoteApiOidcScopeSchema.optional(),
+    /** rasoi: verify opaque access tokens at this userinfo endpoint instead of by JWKS. */
+    userinfoUri: remoteApiOidcUrlSchema.optional(),
+  })
   .superRefine(validateEnabledOidc);
 
 const remoteApiAuthSchema = z.object({

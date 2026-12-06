@@ -1033,6 +1033,63 @@ describe('createRemoteAgentAuth', () => {
     });
   });
 
+  describe('rasoi: opaque tokens verified at userinfo', () => {
+    const USERINFO = `${BASE_ISSUER}/userinfo`;
+
+    function userinfoReply(status: number, body: unknown) {
+      mockFetch.mockResolvedValue({ ok: status === 200, status, json: async () => body });
+    }
+
+    it('accepts a token the userinfo endpoint answers for, without JWKS', async () => {
+      userinfoReply(200, { sub: 'sub123', email: 'agent@test.com' });
+      const deps = makeDeps(makeConfig({ userinfoUri: USERINFO }, { enabled: false }));
+      const req = makeReq({ authorization: 'Bearer opaque-token' });
+
+      await createRemoteAgentAuth(asDeps(deps))(req as Request, makeRes().res, mockNext);
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        USERINFO,
+        expect.objectContaining({
+          headers: expect.objectContaining({ authorization: 'Bearer opaque-token' }),
+        }),
+      );
+      expect(jwt.verify).not.toHaveBeenCalled();
+      expect(req.user).toMatchObject({ id: 'uid123' });
+      expect((req.user as IUser).federatedTokens).toEqual({ access_token: 'opaque-token' });
+      expect(mockNext).toHaveBeenCalledWith();
+    });
+
+    it('returns 401 when userinfo refuses the token', async () => {
+      userinfoReply(401, { error: 'invalid_token' });
+      const deps = makeDeps(makeConfig({ userinfoUri: USERINFO }, { enabled: false }));
+      const { res, status } = makeRes();
+
+      await createRemoteAgentAuth(asDeps(deps))(
+        makeReq({ authorization: 'Bearer opaque-token' }) as Request,
+        res,
+        mockNext,
+      );
+
+      expect(status).toHaveBeenCalledWith(401);
+      expect(mockNext).not.toHaveBeenCalled();
+    });
+
+    it('returns 401 when userinfo answers without a sub', async () => {
+      userinfoReply(200, { email: 'agent@test.com' });
+      const deps = makeDeps(makeConfig({ userinfoUri: USERINFO }, { enabled: false }));
+      const { res, status } = makeRes();
+
+      await createRemoteAgentAuth(asDeps(deps))(
+        makeReq({ authorization: 'Bearer opaque-token' }) as Request,
+        res,
+        mockNext,
+      );
+
+      expect(status).toHaveBeenCalledWith(401);
+      expect(deps.findUser).not.toHaveBeenCalled();
+    });
+  });
+
   describe('JWKS URI resolution', () => {
     beforeEach(() => {
       setupOidcMocks({ sub: 'sub123', email: 'a@b.com' });

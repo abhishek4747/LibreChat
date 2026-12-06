@@ -127,6 +127,37 @@ async function discoverJwksUri(issuer: string): Promise<string> {
   }
 }
 
+/**
+ * rasoi: verify an opaque access token by presenting it to the issuer's userinfo endpoint.
+ *
+ * Some providers (rasoi.io among them) issue opaque access tokens that no JWKS can check.
+ * For those the remote agent API accepts `oidc.userinfoUri`: a 200 carrying a `sub` is the
+ * proof, and the userinfo claims stand in for the JWT payload. No caching, so a token the
+ * provider has revoked stops working on the next request.
+ */
+export async function verifyOidcAccessTokenAtUserinfo(
+  token: string,
+  userinfoUri: string,
+): Promise<JwtPayload> {
+  const url = ensureRemoteOidcUrlAllowed(userinfoUri, 'OIDC userinfo URI');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), OIDC_DISCOVERY_TIMEOUT_MS);
+  try {
+    const res = await undiciFetch(url, {
+      ...buildDiscoveryOptions(controller),
+      headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+    });
+    if (!res.ok) throw new Error(`OIDC userinfo rejected the token: ${res.status}`);
+    const claims = (await res.json()) as JwtPayload;
+    if (claims == null || typeof claims !== 'object' || typeof claims.sub !== 'string') {
+      throw new Error('OIDC userinfo response missing sub');
+    }
+    return claims;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function resolveJwksUri(
   oidcConfig: OidcAccessTokenConfig,
   cacheOptions: JwksCacheOptions,

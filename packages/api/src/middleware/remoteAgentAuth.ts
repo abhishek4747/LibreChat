@@ -15,7 +15,12 @@ import {
   selectOpenIdRole,
   recordIdpRoleChange,
 } from '../auth/openidRoleSync';
-import { clearOidcAccessTokenCache, extractBearerToken, verifyOidcAccessToken } from '../auth/oidc';
+import {
+  clearOidcAccessTokenCache,
+  extractBearerToken,
+  verifyOidcAccessToken,
+  verifyOidcAccessTokenAtUserinfo,
+} from '../auth/oidc';
 import { findOpenIDUser, getOpenIdEmail, normalizeOpenIdIssuer } from '../auth/openid';
 import { tenantContextMiddleware } from './tenant';
 
@@ -70,6 +75,9 @@ function verifyRemoteOidcAccessToken(
   token: string,
   oidcConfig: EnabledOidcConfig,
 ): Promise<JwtPayload> {
+  if (oidcConfig.userinfoUri) {
+    return verifyOidcAccessTokenAtUserinfo(token, oidcConfig.userinfoUri);
+  }
   return verifyOidcAccessToken(token, oidcConfig, { useOpenIdJwksEnv: true });
 }
 
