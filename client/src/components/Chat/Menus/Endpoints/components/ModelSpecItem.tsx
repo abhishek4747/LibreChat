@@ -9,6 +9,7 @@ import { useModelSelectorContext } from '../ModelSelectorContext';
 import { CustomMenuItem as MenuItem } from '../CustomMenu';
 import { cn, getSpecAgentAvatarURL } from '~/utils';
 import SpecDescription from './SpecDescription';
+import SpecBadge from './SpecBadge';
 import SpecIcon from './SpecIcon';
 
 interface ModelSpecItemProps {
@@ -63,6 +64,7 @@ export function ModelSpecItem({ spec, isSelected, posInSet, setSize }: ModelSpec
           <span className="truncate text-start">{spec.label}</span>
           <SpecDescription description={spec.description} />
         </div>
+        <SpecBadge badge={spec.badge} />
       </div>
       <button
         type="button"

@@ -62,6 +62,16 @@ describe('ModelSpecItem', () => {
     expect(screen.getByTestId('spec-icon')).toBeInTheDocument();
   });
 
+  it('renders the badge beside the label when provided', () => {
+    render(<ModelSpecItem spec={{ ...baseSpec, badge: '₹₹' }} isSelected={false} />);
+    expect(screen.getByText('₹₹')).toBeInTheDocument();
+  });
+
+  it('renders no badge when none is set', () => {
+    render(<ModelSpecItem spec={baseSpec} isSelected={false} />);
+    expect(screen.queryByText('₹₹')).not.toBeInTheDocument();
+  });
+
   it('renders description when provided', () => {
     render(
       <ModelSpecItem spec={{ ...baseSpec, description: 'Fast and cheap' }} isSelected={false} />,

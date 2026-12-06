@@ -12,6 +12,7 @@ import VirtualizedModelList from './VirtualizedModelList';
 import { shouldRenderEndpointOption } from '../utils';
 import { cn, getSpecAgentAvatarURL } from '~/utils';
 import SpecDescription from './SpecDescription';
+import SpecBadge from './SpecBadge';
 import { useFavorites } from '~/hooks';
 import SpecIcon from './SpecIcon';
 
@@ -248,6 +249,7 @@ export function SearchResults({ results, localize, searchValue }: SearchResultsP
                   <span className="truncate text-start">{spec.label}</span>
                   <SpecDescription description={spec.description} />
                 </div>
+                <SpecBadge badge={spec.badge} />
               </div>
               {selectedSpec === spec.name && (
                 <>

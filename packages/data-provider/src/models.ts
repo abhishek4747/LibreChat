@@ -206,6 +206,8 @@ export const tModelSpecSchema = z.object({
   default: z.boolean().optional(),
   softDefault: z.boolean().optional(),
   description: z.string().optional(),
+  /** rasoi: a short tag drawn right-aligned on the spec's row in the model menu, e.g. a price tier. */
+  badge: z.string().optional(),
   group: z.string().optional(),
   groupIcon: z.union([z.string(), eModelEndpointSchema]).optional(),
   showIconInMenu: z.boolean().optional(),
