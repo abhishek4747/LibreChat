@@ -7,6 +7,7 @@ import { ArchivedChatsModal } from '~/components/Nav/SettingsTabs/General/Archiv
 import { filesDialogTriggerAtom, showFilesDialogAtom } from '~/store/filesDialog';
 import useDirection, { inlineSide } from '~/hooks/Nav/useDirection';
 import { settingsOpenAtom } from './Settings';
+import RasoiUsage from './RasoiUsage';
 import { useLocalize } from '~/hooks';
 import store from '~/store';
 
@@ -57,6 +58,8 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <>
       <nav aria-label={localize('com_nav_settings')} className="flex flex-col gap-1">
+        {/* rasoi: the allowance (and, later, a key of one's own) behind this chat. */}
+        <RasoiUsage collapsed={collapsed} />
         {actions.map((action) => {
           const button = (
             <Button

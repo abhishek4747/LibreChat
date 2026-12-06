@@ -1,0 +1,139 @@
+import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
+
+let mockInterface: { rasoiUsage?: string } = { rasoiUsage: '/api/ai' };
+
+jest.mock('~/data-provider', () => ({
+  useGetStartupConfig: () => ({ data: { interface: mockInterface } }),
+}));
+
+jest.mock('~/hooks', () => ({
+  useLocalize: () => (key: string, vars?: Record<string, string>) =>
+    vars ? `${key}:${Object.values(vars).join(',')}` : key,
+}));
+
+jest.mock('@librechat/client', () => {
+  const { forwardRef } = jest.requireActual<typeof import('react')>('react');
+  const Button = forwardRef<HTMLButtonElement, { children?: never } & Record<string, unknown>>(
+    ({ children, ...props }, ref) => (
+      <button ref={ref} {...props}>
+        {children}
+      </button>
+    ),
+  );
+  Button.displayName = 'Button';
+  return {
+    Button,
+    Progress: ({ value }: { value: number }) => <div role="progressbar" aria-valuenow={value} />,
+    Skeleton: () => <div data-testid="skeleton" />,
+    TooltipAnchor: ({ render: trigger }: { render: unknown }) => trigger,
+    cn: (...c: unknown[]) => c.filter(Boolean).join(' '),
+  };
+});
+
+jest.mock('@librechat/chat/components', () => ({
+  ContextGauge: ({ percent, indeterminate }: { percent: number; indeterminate: boolean }) => (
+    <span data-testid="gauge" data-percent={percent} data-indeterminate={String(indeterminate)} />
+  ),
+}));
+
+import RasoiUsage from '../RasoiUsage';
+
+const CONTEXT = {
+  spaces: [
+    { id: 'me', name: 'Asha', kind: 'personal' },
+    { id: 'fam', name: "Asha's Parents", kind: 'family' },
+  ],
+  selected: 'fam',
+  configured: true,
+  pages: { usage: '/chat/usage', projects: '/chat/projects' },
+};
+const USAGE = {
+  percent: 42,
+  used: 2_100_000,
+  reserved: 0,
+  limit: 5_000_000,
+  resets_at: '2026-12-07T00:00:00+05:30',
+  timezone: 'Asia/Kolkata',
+};
+
+let calls: { url: string; init: RequestInit }[] = [];
+
+function respond(url: string, init: RequestInit = {}) {
+  calls.push({ url, init });
+  const body = url.endsWith('/context') ? CONTEXT : USAGE;
+  return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) });
+}
+
+const renderUsage = (collapsed = true) =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RasoiUsage collapsed={collapsed} />
+    </QueryClientProvider>,
+  );
+
+describe('RasoiUsage', () => {
+  beforeEach(() => {
+    calls = [];
+    mockInterface = { rasoiUsage: '/api/ai' };
+    global.fetch = jest.fn(respond) as unknown as typeof fetch;
+  });
+  afterEach(cleanup);
+
+  it('draws nothing when the deployment names no usage prefix, or one off this origin', () => {
+    for (const rasoiUsage of [undefined, '//evil.example/api', 'https://evil.example']) {
+      mockInterface = { rasoiUsage };
+      const { container } = renderUsage();
+      expect(container).toBeEmptyDOMElement();
+      cleanup();
+    }
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('fills the ring from the selected source, asking with that space', async () => {
+    renderUsage();
+    await waitFor(() => expect(screen.getByTestId('gauge')).toHaveAttribute('data-percent', '42'));
+    expect(screen.getByTestId('nav-rasoi-usage')).toHaveAttribute(
+      'aria-label',
+      'com_rasoi_usage_label:42',
+    );
+    const usage = calls.find((c) => c.url === '/api/ai/usage');
+    expect((usage?.init.headers as Record<string, string>)['X-Space']).toBe('fam');
+  });
+
+  it('opens a card listing every source, the coming key slot, the reading and the links', async () => {
+    renderUsage();
+    await waitFor(() => expect(screen.getByTestId('gauge')).toHaveAttribute('data-percent', '42'));
+    fireEvent.click(screen.getByTestId('nav-rasoi-usage'));
+
+    expect(await screen.findByTestId('rasoi-usage-card')).toBeInTheDocument();
+    expect(screen.getByTestId('rasoi-usage-source-fam')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('rasoi-usage-source-me')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('rasoi-usage-own-key')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('com_rasoi_usage_credits:2,100,5,000')).toBeInTheDocument();
+    expect(screen.getByText('com_rasoi_usage_manage').closest('a')).toHaveAttribute(
+      'href',
+      '/chat/usage?family=fam',
+    );
+  });
+
+  it('switches the source with a write rasoi.io accepts from its own origin', async () => {
+    renderUsage();
+    await waitFor(() => expect(screen.getByTestId('gauge')).toHaveAttribute('data-percent', '42'));
+    fireEvent.click(screen.getByTestId('nav-rasoi-usage'));
+    fireEvent.click(await screen.findByTestId('rasoi-usage-source-me'));
+
+    await waitFor(() => expect(calls.some((c) => c.init.method === 'PUT')).toBe(true));
+    const put = calls.find((c) => c.init.method === 'PUT');
+    expect(put?.url).toBe('/api/ai/context');
+    expect(put?.init.headers).toMatchObject({ 'X-Rasoi': '1', 'X-Space': 'me' });
+    expect(put?.init.credentials).toBe('same-origin');
+  });
+
+  it('labels itself as a row in the drawer', async () => {
+    renderUsage(false);
+    await waitFor(() => expect(screen.getByText('42%')).toBeInTheDocument());
+    expect(screen.getByText('com_rasoi_usage')).toBeInTheDocument();
+  });
+});

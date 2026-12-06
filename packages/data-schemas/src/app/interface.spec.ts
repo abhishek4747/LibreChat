@@ -37,21 +37,28 @@ describe('loadDefaultInterface', () => {
     expect(interfaceConfig?.codeHighlightThrottleMs).toBe(100);
   });
 
-  it('passes a configured rasoi panel path through, and leaves it out when unset', async () => {
-    const config: Partial<TCustomConfig> = { interface: { rasoiPanel: '/ai/sidebar' } };
+  it('passes a configured rasoi usage prefix through, and leaves it out when unset', async () => {
+    const config: Partial<TCustomConfig> = { interface: { rasoiUsage: '/api/ai' } };
     const set = await loadDefaultInterface({ config, configDefaults: getConfigDefaults() });
-    expect(set?.rasoiPanel).toBe('/ai/sidebar');
+    expect(set?.rasoiUsage).toBe('/api/ai');
     const unset = await loadDefaultInterface({ config: {}, configDefaults: getConfigDefaults() });
-    expect(unset?.rasoiPanel).toBeUndefined();
+    expect(unset?.rasoiUsage).toBeUndefined();
   });
 
-  it('accepts only a same-origin path for the rasoi panel', () => {
-    for (const ok of ['/ai/sidebar', '/a/b?c=d']) {
-      expect(interfaceSchema.safeParse({ rasoiPanel: ok }).success).toBe(true);
+  it('accepts only a same-origin path for the rasoi usage prefix', () => {
+    for (const ok of ['/api/ai', '/a/b?c=d']) {
+      expect(interfaceSchema.safeParse({ rasoiUsage: ok }).success).toBe(true);
     }
     for (const bad of ['//evil.example/x', '/\\evil.example', 'https://evil.example', 'ai']) {
-      expect(interfaceSchema.safeParse({ rasoiPanel: bad }).success).toBe(false);
+      expect(interfaceSchema.safeParse({ rasoiUsage: bad }).success).toBe(false);
     }
+  });
+
+  it('still parses a config naming the retired rasoi panel, and drops it', async () => {
+    expect(interfaceSchema.safeParse({ rasoiPanel: '/ai/sidebar' }).success).toBe(true);
+    const config: Partial<TCustomConfig> = { interface: { rasoiPanel: '/ai/sidebar' } };
+    const loaded = await loadDefaultInterface({ config, configDefaults: getConfigDefaults() });
+    expect(loaded).not.toHaveProperty('rasoiPanel');
   });
 
   it('uses the schema default for the agent selector list cap when not configured', async () => {
