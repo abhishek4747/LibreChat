@@ -35,10 +35,15 @@ type Usage = {
   limit: number;
   resets_at: string;
   timezone: string;
+  credits_per_usd?: number;
 };
 
-/** The ledger counts in thousandths of a credit. */
-const CREDIT = 1000;
+/**
+ * The ledger counts micro-USD; how many credits a dollar is belongs to the
+ * runtime, which says so on every usage answer (`credits_per_usd`). This is
+ * only for an answer from before it did. The ratio itself is never shown.
+ */
+const CREDITS_PER_USD = 1000;
 const REFRESH_MS = 60_000;
 
 function isSamePath(path?: string): path is string {
@@ -97,8 +102,8 @@ function tone(percent: number) {
   return { variant: 'default' as const, text: 'text-text-secondary' };
 }
 
-function formatCredits(value: number, locale?: string) {
-  return Math.ceil(value / CREDIT).toLocaleString(locale);
+function formatCredits(value: number, perUsd?: number, locale?: string) {
+  return Math.ceil((value * (perUsd || CREDITS_PER_USD)) / 1_000_000).toLocaleString(locale);
 }
 
 const rowClass =
@@ -223,13 +228,15 @@ function Reading({ usage }: { usage: ReturnType<typeof useRasoiUsage>['usage'] }
       </span>
       <span className="text-text-secondary justify-self-end text-xs whitespace-nowrap">
         {localize('com_rasoi_usage_credits', {
-          0: formatCredits(data.used),
-          1: formatCredits(data.limit),
+          0: formatCredits(data.used, data.credits_per_usd),
+          1: formatCredits(data.limit, data.credits_per_usd),
         })}
       </span>
       {data.reserved > 0 && (
         <span className="text-text-tertiary col-span-2 text-xs">
-          {localize('com_rasoi_usage_pending', { 0: formatCredits(data.reserved) })}
+          {localize('com_rasoi_usage_pending', {
+            0: formatCredits(data.reserved, data.credits_per_usd),
+          })}
         </span>
       )}
     </section>

@@ -59,10 +59,11 @@ const USAGE = {
 };
 
 let calls: { url: string; init: RequestInit }[] = [];
+let usageBody: Record<string, unknown> = USAGE;
 
 function respond(url: string, init: RequestInit = {}) {
   calls.push({ url, init });
-  const body = url.endsWith('/context') ? CONTEXT : USAGE;
+  const body = url.endsWith('/context') ? CONTEXT : usageBody;
   return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) });
 }
 
@@ -76,6 +77,7 @@ const renderUsage = (collapsed = true) =>
 describe('RasoiUsage', () => {
   beforeEach(() => {
     calls = [];
+    usageBody = USAGE;
     mockInterface = { rasoiUsage: '/api/ai' };
     global.fetch = jest.fn(respond) as unknown as typeof fetch;
   });
@@ -112,6 +114,14 @@ describe('RasoiUsage', () => {
     expect(screen.getByTestId('rasoi-usage-source-me')).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByTestId('rasoi-usage-own-key')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('com_rasoi_usage_credits:2,100,5,000')).toBeInTheDocument();
+  });
+
+  it('counts credits at the ratio the runtime gives, never a fixed one', async () => {
+    usageBody = { ...USAGE, credits_per_usd: 2000 };
+    renderUsage();
+    await waitFor(() => expect(screen.getByTestId('gauge')).toHaveAttribute('data-percent', '42'));
+    fireEvent.click(screen.getByTestId('nav-rasoi-usage'));
+    expect(await screen.findByText('com_rasoi_usage_credits:4,200,10,000')).toBeInTheDocument();
     expect(screen.getByText('com_rasoi_usage_manage').closest('a')).toHaveAttribute(
       'href',
       '/chat/usage?family=fam',
