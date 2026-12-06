@@ -21,6 +21,8 @@ export type TModelSpec = {
   default?: boolean;
   softDefault?: boolean;
   description?: string;
+  /** rasoi: a short tag drawn right-aligned on the spec's row in the model menu, e.g. a price tier. */
+  badge?: string;
   /**
    * Optional group name for organizing specs in the UI selector.
    * - If it matches an endpoint name (e.g., "openAI", "groq"), the spec appears nested under that endpoint
