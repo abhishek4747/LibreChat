@@ -1291,6 +1291,58 @@ describe('ThemeProvider', () => {
     expect(document.documentElement).toHaveClass('dark', 'high-contrast');
   });
 
+  describe('another document of this origin changing the stored appearance', () => {
+    const storageEvent = (key: string | null, newValue: string | null) =>
+      new StorageEvent('storage', { key, newValue, storageArea: localStorage });
+
+    it('repaints when a host page stores a new appearance, without a reload', async () => {
+      localStorage.setItem('color-theme', 'light');
+      render(
+        <ThemeProvider>
+          <Controls />
+        </ThemeProvider>,
+      );
+      expect(screen.getByTestId('resolved-mode')).toHaveTextContent('light');
+
+      localStorage.setItem('color-theme', 'dark');
+      act(() => {
+        window.dispatchEvent(storageEvent('color-theme', 'dark'));
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId('resolved-mode')).toHaveTextContent('dark');
+      });
+      expect(document.documentElement).toHaveClass('dark');
+
+      act(() => {
+        window.dispatchEvent(storageEvent('color-theme', 'light'));
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId('resolved-mode')).toHaveTextContent('light');
+      });
+      expect(document.documentElement).toHaveClass('light');
+    });
+
+    it('ignores other keys, unknown words and a cleared store', async () => {
+      localStorage.setItem('color-theme', 'dark');
+      render(
+        <ThemeProvider>
+          <Controls />
+        </ThemeProvider>,
+      );
+      expect(screen.getByTestId('resolved-mode')).toHaveTextContent('dark');
+
+      act(() => {
+        window.dispatchEvent(storageEvent('theme-colors', 'light'));
+        window.dispatchEvent(storageEvent('color-theme', 'sepia'));
+        window.dispatchEvent(storageEvent(null, null));
+      });
+
+      expect(screen.getByTestId('resolved-mode')).toHaveTextContent('dark');
+      expect(document.documentElement).toHaveClass('dark');
+    });
+  });
+
   /** The provider reads both media queries during render now, so it has to
    *  tolerate the absence of a window the way the storage helpers already do. */
   it('renders without a window, as under server rendering', () => {

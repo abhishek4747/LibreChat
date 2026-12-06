@@ -805,6 +805,21 @@ export function ThemeProvider({
     return () => queries.forEach((query) => query.removeEventListener('change', handleChange));
   }, [applyThemeMode, theme]);
 
+  /** Another document of this origin storing a new appearance: a host page that
+   *  embeds the app in a same-origin frame, or another tab. `storage` fires only
+   *  in the documents that did not write, so this never echoes the provider's own
+   *  writes. Without it the frame keeps its first appearance until it reloads. */
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== THEME_KEY || !event.newValue || !isAppearanceMode(event.newValue)) {
+        return;
+      }
+      setThemeState(event.newValue);
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
   useEffect(
     () => () => {
       const root = window.document.documentElement;
