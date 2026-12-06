@@ -39,6 +39,7 @@ const {
   maybeInjectQueryDevtoolsBootstrap,
   injectConfiguredFooterBootstrap,
   injectColorModeHandoff,
+  injectCustomStylesheet,
   readBundledThemeBoot,
   createDeploymentThemeShell,
   preAuthTenantMiddleware,
@@ -585,6 +586,8 @@ if (cluster.isMaster) {
     });
 
     indexHTML = injectColorModeHandoff(indexHTML, appConfig?.interfaceConfig?.colorModeFromUrl);
+
+    indexHTML = injectCustomStylesheet(indexHTML, appConfig?.interfaceConfig?.customStylesheet);
     const indexShell = createDeploymentThemeShell(
       indexHTML,
       appConfig?.interfaceConfig?.theme,

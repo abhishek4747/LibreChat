@@ -195,6 +195,7 @@ export const DEPLOYMENT_ONLY_CONFIG_PATHS: Readonly<Record<string, DeploymentOnl
   includedTools: 'operator',
   filteredTools: 'operator',
   'interface.colorModeFromUrl': 'startup',
+  'interface.customStylesheet': 'startup',
   'fileConfig.skills.deletionCleanupConcurrency': 'operator',
   'registration.openidDiscovery': 'startup',
   'registration.oauthStateTtlMs': 'startup',
@@ -3447,6 +3448,15 @@ export const interfaceSchema = z
     /** rasoi: retired. The framed panel it named became `rasoiUsage`; still
      *  accepted so a config written for an older image parses, and ignored. */
     rasoiPanel: z.string().optional(),
+    /** A stylesheet of the deployment's own, linked after the app's stylesheet in the
+     *  HTML shell: a same-origin path (`/brand/librechat.css`) or an https URL. A
+     *  cross-origin one also needs its origin in `CSP_STYLE_SRC_EXTRA` when the CSP is
+     *  enforced. For what a theme definition cannot express, such as hiding a panel
+     *  in an embedded deployment; selectors are not a stable interface across upgrades. */
+    customStylesheet: z
+      .string()
+      .regex(/^(?:\/(?![/\\])|https:\/\/)[^\s"'<>\\]+$/)
+      .optional(),
     /** What heads the welcome screen when an agent, assistant or branded spec is
      *  selected: its name (`entity`), or the time-of-day greeting with the user's
      *  name (`greeting`) for deployments whose header selector already names it. */

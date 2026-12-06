@@ -202,6 +202,10 @@ projects:
 # Custom interface configuration
 interface:
   customWelcome: 'Welcome to LibreChat! Enjoy your experience.'
+  # A stylesheet of your own, linked after the app's in every page: a same-origin path or an https
+  # URL (a cross-origin one also needs CSP_STYLE_SRC_EXTRA when the CSP is enforced). Selectors are
+  # not a stable interface: check them after an upgrade.
+  # customStylesheet: /brand/librechat.css
   # What heads the welcome screen when an agent, assistant or model spec is selected (default: entity).
   # 'entity' shows its name; 'greeting' shows the time-of-day greeting (or customWelcome) with the
   # user's name, for deployments where the header selector already names the agent.

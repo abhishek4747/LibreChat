@@ -61,6 +61,32 @@ describe('loadDefaultInterface', () => {
     expect(loaded).not.toHaveProperty('rasoiPanel');
   });
 
+  it('passes a configured custom stylesheet through to the shell, and leaves it out when unset', async () => {
+    const config: Partial<TCustomConfig> = {
+      interface: { customStylesheet: '/chat/librechat.css' },
+    };
+    const set = await loadDefaultInterface({ config, configDefaults: getConfigDefaults() });
+    expect(set?.customStylesheet).toBe('/chat/librechat.css');
+    const unset = await loadDefaultInterface({ config: {}, configDefaults: getConfigDefaults() });
+    expect(unset?.customStylesheet).toBeUndefined();
+  });
+
+  it('accepts a same-origin path or an https URL for the custom stylesheet', () => {
+    for (const ok of ['/chat/librechat.css', '/a/b.css?v=2', 'https://cdn.example/a.css']) {
+      expect(interfaceSchema.safeParse({ customStylesheet: ok }).success).toBe(true);
+    }
+    for (const bad of [
+      '//evil.example/x.css',
+      '/\\evil.example',
+      'http://cdn.example/a.css',
+      'javascript:alert(1)',
+      'a.css',
+      '/a.css" onload="x',
+    ]) {
+      expect(interfaceSchema.safeParse({ customStylesheet: bad }).success).toBe(false);
+    }
+  });
+
   it('uses the schema default for the agent selector list cap when not configured', async () => {
     const interfaceConfig = await loadDefaultInterface({
       config: {},
