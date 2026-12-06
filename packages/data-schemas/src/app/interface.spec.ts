@@ -1,4 +1,4 @@
-import { getConfigDefaults, RetentionMode } from 'librechat-data-provider';
+import { getConfigDefaults, interfaceSchema, RetentionMode } from 'librechat-data-provider';
 import type { TCustomConfig } from 'librechat-data-provider';
 import type { AppConfig } from '~/types';
 import { loadDefaultInterface, deriveSpecInterface } from './interface';
@@ -35,6 +35,23 @@ describe('loadDefaultInterface', () => {
     });
 
     expect(interfaceConfig?.codeHighlightThrottleMs).toBe(100);
+  });
+
+  it('passes a configured rasoi panel path through, and leaves it out when unset', async () => {
+    const config: Partial<TCustomConfig> = { interface: { rasoiPanel: '/ai/sidebar' } };
+    const set = await loadDefaultInterface({ config, configDefaults: getConfigDefaults() });
+    expect(set?.rasoiPanel).toBe('/ai/sidebar');
+    const unset = await loadDefaultInterface({ config: {}, configDefaults: getConfigDefaults() });
+    expect(unset?.rasoiPanel).toBeUndefined();
+  });
+
+  it('accepts only a same-origin path for the rasoi panel', () => {
+    for (const ok of ['/ai/sidebar', '/a/b?c=d']) {
+      expect(interfaceSchema.safeParse({ rasoiPanel: ok }).success).toBe(true);
+    }
+    for (const bad of ['//evil.example/x', '/\\evil.example', 'https://evil.example', 'ai']) {
+      expect(interfaceSchema.safeParse({ rasoiPanel: bad }).success).toBe(false);
+    }
   });
 
   it('uses the schema default for the agent selector list cap when not configured', async () => {

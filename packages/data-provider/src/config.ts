@@ -3435,6 +3435,13 @@ export const interfaceSchema = z
       .optional(),
     termsOfService: termsOfServiceSchema.optional(),
     customWelcome: z.string().optional(),
+    /** rasoi: a same-origin path for the deployment's own panel in the chat list
+     *  (an AI allowance and history page). A path only: `//host` and backslashes,
+     *  which a browser reads as another origin, are refused. */
+    rasoiPanel: z
+      .string()
+      .regex(/^\/(?![/\\])[^\\]*$/)
+      .optional(),
     /** What heads the welcome screen when an agent, assistant or branded spec is
      *  selected: its name (`entity`), or the time-of-day greeting with the user's
      *  name (`greeting`) for deployments whose header selector already names it. */

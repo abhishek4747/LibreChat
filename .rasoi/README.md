@@ -68,3 +68,15 @@ get worktrees beside it (`~/Work/LibreChat-pr`). `origin` is this fork;
 `upstream` is danny-avila/LibreChat with its push URL set to `DISABLE`, so
 nothing is ever pushed there by accident: upstream only ever hears from us
 through a pull request.
+
+## Central AI runtime
+
+`interface.rasoiPanel: /ai/sidebar` embeds the authenticated platform allowance
+and system Projects in the conversation sidebar, including direct `/chat/ui`
+visits. It is optional and accepts only a same-origin path. The panel is owned
+by rasoi-labs, so family permissions and quota calculation have one source.
+All provider traffic is configured as the `Rasoi` custom endpoint to the
+Rasoi AI runtime. `X-Rasoi-Token` carries the signed-in OIDC access token; the
+runtime resolves its actor through the platform. LibreChat receives only the
+internal service credential, never a provider key. See rasoi-labs
+`services/ai/README.md` for the coordinated deployment and quota policy.

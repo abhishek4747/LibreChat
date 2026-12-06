@@ -92,6 +92,8 @@ export async function loadDefaultInterface({
     termsOfService: interfaceConfig?.termsOfService ?? defaults.termsOfService,
     mcpServers: interfaceConfig?.mcpServers ?? defaults.mcpServers,
     customWelcome: interfaceConfig?.customWelcome ?? defaults.customWelcome,
+    // rasoi: the deployment's own same-origin panel in the chat list (.rasoi/README.md).
+    rasoiPanel: interfaceConfig?.rasoiPanel,
     landingHeading: interfaceConfig?.landingHeading ?? defaults.landingHeading,
     landingFooter: interfaceConfig?.landingFooter ?? defaults.landingFooter,
     messageAuthor: interfaceConfig?.messageAuthor ?? defaults.messageAuthor,
