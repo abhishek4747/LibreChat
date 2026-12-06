@@ -16,19 +16,25 @@ import { cn } from '~/utils';
  * for in Just you and in every family — there is no family allowance, so there
  * is no source to choose (6 December 2026). `interface.rasoiUsage` names the
  * same-origin prefix of its JSON (`/api/ai`). The rail shows a ring, the way
- * the composer shows context, and the card behind it is the reading and two
- * links. Unset, nothing renders.
+ * the composer shows context, and the card behind it is the whole reading —
+ * what is used and left, to a fraction of a credit, and the day and hour it
+ * resets (credits held for a reply still running come off what is left, and
+ * are not listed apart) — with one link, to All my requests. It used to link a second sheet,
+ * *Usage & limits*, that repeated the card at more precision; that is all
+ * here now (6 December 2026), so the card is the one place to look. Unset,
+ * nothing renders.
  */
 
 type Context = {
   configured: boolean;
-  pages?: { usage?: string; projects?: string; requests?: string };
+  pages?: { projects?: string; requests?: string };
 };
 type Usage = {
   percent: number;
   used: number;
   reserved: number;
   limit: number;
+  available?: number;
   resets_at: string;
   timezone: string;
   credits_per_usd?: number;
@@ -88,8 +94,41 @@ function tone(percent: number) {
   return { variant: 'default' as const, text: 'text-text-secondary' };
 }
 
-function formatCredits(value: number, perUsd?: number, locale?: string) {
-  return Math.ceil((value * (perUsd || CREDITS_PER_USD)) / 1_000_000).toLocaleString(locale);
+/**
+ * Credits as rasoi.io writes them (its `web/js/credits.js`): at what they
+ * cost, not rounded up — most requests are a fraction of a credit, and
+ * rounding up made 2.12 used read as 3.
+ */
+function formatCredits(value: number, perUsd?: number) {
+  const n = (Math.max(0, value) * (perUsd || CREDITS_PER_USD)) / 1_000_000;
+  if (n === 0) {
+    return '0';
+  }
+  if (n < 0.01) {
+    return '<0.01';
+  }
+  let digits = 2;
+  if (n >= 100) {
+    digits = 0;
+  } else if (n >= 10) {
+    digits = 1;
+  }
+  return n.toLocaleString(undefined, { maximumFractionDigits: digits });
+}
+
+/** "2", or "2.1" while it is under ten and has a fraction worth showing. */
+function formatPercent(percent: number) {
+  const p = Math.max(0, Math.min(100, percent));
+  return p.toLocaleString(undefined, { maximumFractionDigits: p < 10 ? 1 : 0 });
+}
+
+/** Whether the allowance resets in a zone other than the one reading it. */
+function otherZone(timezone: string) {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone !== timezone;
+  } catch {
+    return true;
+  }
 }
 
 const rowClass =
@@ -118,45 +157,49 @@ function Reading({ usage }: { usage: ReturnType<typeof useRasoiUsage>['usage'] }
   const data = usage.data;
   const percent = Math.max(0, Math.min(100, Math.round(data.percent)));
   const { variant, text } = tone(percent);
+  const rate = data.credits_per_usd;
+  const available = data.available ?? data.limit - data.used - data.reserved;
+  // The day and the date, so a reset next week isn't read as today's weekday;
+  // the zone is named only when it isn't the reader's own.
   const resets = new Date(data.resets_at).toLocaleString(undefined, {
     weekday: 'short',
+    day: 'numeric',
+    month: 'short',
     hour: 'numeric',
     minute: '2-digit',
     timeZone: data.timezone,
+    ...(otherZone(data.timezone) ? { timeZoneName: 'short' as const } : {}),
   });
   return (
     <section
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-2"
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1 px-2"
       data-testid="rasoi-usage-reading"
     >
       <h3 className="text-text-primary text-sm font-medium">
         {localize('com_rasoi_usage_weekly')}
       </h3>
       <span className={cn('justify-self-end text-xs font-medium whitespace-nowrap', text)}>
-        {localize('com_ui_balance_used', { 0: String(percent) })}
+        {localize('com_ui_balance_used', { 0: formatPercent(data.percent) })}
       </span>
+      <p className="text-text-tertiary col-span-2 text-xs">{localize('com_rasoi_usage_scope')}</p>
       <Progress
         value={percent}
         variant={variant}
         aria-label={localize('com_ui_balance_used_label')}
-        className="col-span-2 h-1.5"
+        className="col-span-2 my-1.5 h-1.5"
       />
-      <span className="text-text-secondary min-w-0 truncate text-xs" title={data.timezone}>
-        {localize('com_rasoi_usage_resets', { 0: resets })}
-      </span>
-      <span className="text-text-secondary justify-self-end text-xs whitespace-nowrap">
+      <span className="text-text-secondary min-w-0 truncate text-xs">
         {localize('com_rasoi_usage_credits', {
-          0: formatCredits(data.used, data.credits_per_usd),
-          1: formatCredits(data.limit, data.credits_per_usd),
+          0: formatCredits(data.used, rate),
+          1: formatCredits(data.limit, rate),
         })}
       </span>
-      {data.reserved > 0 && (
-        <span className="text-text-tertiary col-span-2 text-xs">
-          {localize('com_rasoi_usage_pending', {
-            0: formatCredits(data.reserved, data.credits_per_usd),
-          })}
-        </span>
-      )}
+      <span className="text-text-primary justify-self-end text-xs font-medium whitespace-nowrap">
+        {localize('com_rasoi_usage_left', { 0: formatCredits(available, rate) })}
+      </span>
+      <span className="text-text-secondary col-span-2 text-xs" title={data.timezone}>
+        {localize('com_rasoi_usage_resets', { 0: resets })}
+      </span>
     </section>
   );
 }
@@ -181,8 +224,6 @@ function Card({ query }: { query: ReturnType<typeof useRasoiUsage> }) {
     );
   }
   const data = context.data;
-  const usagePath = data.pages?.usage;
-  const usagePage = isSamePath(usagePath) ? usagePath : null;
   // Every request the person made, in every space. `projects` is where an
   // older rasoi.io names it.
   const requestsPath = data.pages?.requests ?? data.pages?.projects;
@@ -195,31 +236,17 @@ function Card({ query }: { query: ReturnType<typeof useRasoiUsage> }) {
       ) : (
         <p className="text-text-secondary px-2 text-xs">{localize('com_rasoi_usage_off')}</p>
       )}
-      {(usagePage || requestsPage) && (
+      {requestsPage && (
         <>
           <div className="border-border-light border-t" role="separator" />
-          <div className="flex flex-col">
-            {usagePage && (
-              <a
-                href={usagePage}
-                target="_top"
-                className={cn(rowClass, 'text-text-primary hover:bg-surface-hover justify-between')}
-              >
-                {localize('com_rasoi_usage_manage')}
-                <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-              </a>
-            )}
-            {requestsPage && (
-              <a
-                href={requestsPage}
-                target="_top"
-                className={cn(rowClass, 'text-text-primary hover:bg-surface-hover justify-between')}
-              >
-                {localize('com_rasoi_usage_requests')}
-                <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-              </a>
-            )}
-          </div>
+          <a
+            href={requestsPage}
+            target="_top"
+            className={cn(rowClass, 'text-text-primary hover:bg-surface-hover justify-between')}
+          >
+            {localize('com_rasoi_usage_requests')}
+            <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+          </a>
         </>
       )}
     </div>

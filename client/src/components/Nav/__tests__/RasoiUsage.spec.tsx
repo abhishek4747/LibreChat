@@ -44,7 +44,7 @@ const CONTEXT = {
   spaces: [{ id: 'me', name: 'Just you', kind: 'personal' }],
   selected: 'me',
   configured: true,
-  pages: { usage: '/chat/usage', projects: '/chat/requests', requests: '/chat/requests' },
+  pages: { projects: '/chat/requests', requests: '/chat/requests' },
 };
 const USAGE = {
   percent: 42,
@@ -120,15 +120,39 @@ describe('RasoiUsage', () => {
     await waitFor(() => expect(screen.getByTestId('gauge')).toHaveAttribute('data-percent', '42'));
     fireEvent.click(screen.getByTestId('nav-rasoi-usage'));
     expect(await screen.findByText('com_rasoi_usage_credits:4,200,10,000')).toBeInTheDocument();
-    expect(screen.getByText('com_rasoi_usage_manage').closest('a')).toHaveAttribute(
-      'href',
-      '/chat/usage',
-    );
+    expect(screen.getByText('com_rasoi_usage_left:5,800')).toBeInTheDocument();
     // All my requests is every space's, so it carries no family.
     expect(screen.getByText('com_rasoi_usage_requests').closest('a')).toHaveAttribute(
       'href',
       '/chat/requests',
     );
+  });
+
+  it('holds the whole reading itself, to a fraction of a credit, and links no second sheet', async () => {
+    usageBody = {
+      ...USAGE,
+      percent: 2.1,
+      used: 2_120,
+      reserved: 300,
+      limit: 100_000,
+      available: 97_580,
+      credits_per_usd: 1000,
+    };
+    renderUsage();
+    await waitFor(() => expect(screen.getByTestId('gauge')).toHaveAttribute('data-percent', '2'));
+    fireEvent.click(screen.getByTestId('nav-rasoi-usage'));
+
+    expect(await screen.findByText('com_rasoi_usage_credits:2.12,100')).toBeInTheDocument();
+    expect(screen.getByText('com_ui_balance_used:2.1')).toBeInTheDocument();
+    expect(screen.getByText('com_rasoi_usage_left:97.6')).toBeInTheDocument();
+    expect(screen.queryByText(/com_rasoi_usage_pending/)).not.toBeInTheDocument();
+    expect(screen.getByText('com_rasoi_usage_scope')).toBeInTheDocument();
+    expect(screen.getByText(/^com_rasoi_usage_resets:.*7/)).toHaveAttribute(
+      'title',
+      'Asia/Kolkata',
+    );
+    expect(screen.queryByText('com_rasoi_usage_manage')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
   it('labels itself as a row in the drawer', async () => {
