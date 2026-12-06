@@ -3,11 +3,14 @@ import {
   ResourceType,
   PermissionBits,
   hasPermissions,
+  isAgentsEndpoint,
   TWO_FACTOR_ENROLLMENT_REQUIRED_CODE,
 } from 'librechat-data-provider';
+import type { TModelSpec, TSpecsConfig } from 'librechat-data-provider';
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
-import type { IUser, AgentApiKeyBinding } from '@librechat/data-schemas';
+import type { IUser, AgentApiKeyBinding, AppConfig } from '@librechat/data-schemas';
 import type { Types } from 'mongoose';
+import { findModelSpecByName } from '~/modelSpecs';
 import { isTwoFactorEnrollmentRequired } from '~/auth/twoFactor';
 import { getRemoteAgentPermissions } from './service';
 import { getSafeErrorMetadata } from '~/utils/errors';
@@ -55,9 +58,30 @@ export interface ApiKeyAuthRequest extends Request {
 export interface RemoteAgentAccessRequest extends ApiKeyAuthRequest {
   agent?: { _id: Types.ObjectId; [key: string]: unknown };
   agentPermissions?: number;
+  /** Set instead of `agent` when `model` names one of the operator's model specs. */
+  remoteModelSpec?: TModelSpec;
+  config?: AppConfig;
 }
 
 type AgentIdResolver = (req: RemoteAgentAccessRequest) => string | undefined;
+
+/**
+ * The model spec a remote request may run without a saved agent: one the operator
+ * configured for chat, on a plain endpoint. A spec that points at an agent is run by
+ * that agent's id instead, so its sharing permissions still decide.
+ */
+export function resolveRemoteModelSpec(
+  config: AppConfig | undefined,
+  name: string,
+): TModelSpec | undefined {
+  const modelSpecs = config?.modelSpecs as Pick<TSpecsConfig, 'list'> | undefined;
+  const modelSpec = findModelSpecByName(modelSpecs, name);
+  const preset = modelSpec?.preset;
+  if (!modelSpec || !preset?.endpoint || isAgentsEndpoint(preset.endpoint) || preset.agent_id) {
+    return undefined;
+  }
+  return modelSpec;
+}
 
 export function createRequireApiKeyAuth(deps: ApiKeyAuthDependencies) {
   return async (
@@ -177,6 +201,7 @@ export function createRequireApiKeyAuth(deps: ApiKeyAuthDependencies) {
 function createAgentAccessMiddleware(
   deps: RemoteAgentAccessDependencies,
   resolveAgentId: AgentIdResolver,
+  { allowModelSpecs = false }: { allowModelSpecs?: boolean } = {},
 ): RequestHandler {
   return async (baseReq, res, next): Promise<void> => {
     const req = baseReq as RemoteAgentAccessRequest;
@@ -195,6 +220,18 @@ function createAgentAccessMiddleware(
 
     try {
       const agent = await deps.getAgent({ id: agentId });
+
+      /** No saved agent by that id: a model spec runs as the same ephemeral agent a
+       *  chat message on that spec gets. The remote-agents feature check and the
+       *  caller's authentication have already run; a spec is open to everyone who
+       *  can chat, so there is no per-resource permission to add. */
+      const modelSpec =
+        !agent && allowModelSpecs ? resolveRemoteModelSpec(req.config, agentId) : undefined;
+      if (modelSpec) {
+        req.remoteModelSpec = modelSpec;
+        next();
+        return;
+      }
 
       if (!agent) {
         res.status(404).json({
@@ -240,7 +277,9 @@ function createAgentAccessMiddleware(
 }
 
 export function createCheckRemoteAgentAccess(deps: RemoteAgentAccessDependencies): RequestHandler {
-  return createAgentAccessMiddleware(deps, (req) => req.body?.model || req.params?.model);
+  return createAgentAccessMiddleware(deps, (req) => req.body?.model || req.params?.model, {
+    allowModelSpecs: true,
+  });
 }
 
 export function createCheckAgentTriggerAccess(deps: RemoteAgentAccessDependencies): RequestHandler {

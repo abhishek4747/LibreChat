@@ -388,6 +388,10 @@ jest.mock('@librechat/api', () => ({
   },
 }));
 
+jest.mock('~/server/services/Endpoints/agents/remoteModelSpec', () => ({
+  loadModelSpecAgent: jest.fn(),
+}));
+
 jest.mock('~/server/controllers/ModelController', () => ({
   getEndpointModelsConfig: jest.fn().mockResolvedValue({}),
 }));
@@ -756,6 +760,36 @@ describe('OpenAIChatCompletionController', () => {
     expect(mockExecution.settle).toHaveBeenCalledWith(undefined);
     expect(res.once).toHaveBeenCalledWith('close', expect.any(Function));
     expect(res.off).toHaveBeenCalledWith('close', expect.any(Function));
+  });
+
+  it('runs a model spec as its ephemeral agent when no saved agent was found', async () => {
+    const { loadModelSpecAgent } = require('~/server/services/Endpoints/agents/remoteModelSpec');
+    const db = require('~/models');
+    const ephemeral = {
+      id: 'ephemeral_primary__Rasoi__claude-haiku-5-5',
+      provider: 'Rasoi',
+      model: 'claude-haiku-5-5',
+      instructions: 'You are Rasoi AI.',
+      model_parameters: { maxContextTokens: 60000 },
+      tools: ['pantry_mcp_rasoi'],
+    };
+    loadModelSpecAgent.mockResolvedValueOnce(ephemeral);
+    const modelSpec = { name: 'rasoi-haiku', preset: { endpoint: 'Rasoi' } };
+    req.body.model = 'rasoi-haiku';
+    req.remoteModelSpec = modelSpec;
+
+    await OpenAIChatCompletionController(req, res);
+
+    expect(loadModelSpecAgent).toHaveBeenCalledWith(req, modelSpec);
+    expect(db.getAgent).not.toHaveBeenCalled();
+    expect(require('@librechat/api').initializeAgent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        agent: ephemeral,
+        endpointOption: { endpoint: 'Rasoi', model_parameters: { maxContextTokens: 60000 } },
+      }),
+      expect.anything(),
+    );
+    expect(res.status).not.toHaveBeenCalledWith(404);
   });
 
   it('covers artifact writes when provider execution fails', async () => {

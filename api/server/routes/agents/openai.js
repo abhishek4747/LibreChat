@@ -13,7 +13,7 @@
  *
  * Request format:
  *   {
- *     "model": "agent_id_here",
+ *     "model": "agent_id_here",      // or the name of a model spec in librechat.yaml
  *     "messages": [{"role": "user", "content": "Hello!"}],
  *     "stream": true
  *   }
@@ -111,7 +111,8 @@ router.get('/events/:id', eventHandlers.getEvent);
  *
  * Request body:
  * {
- *   "model": "agent_id",        // Required: The agent ID to use
+ *   "model": "agent_id",        // Required: The agent ID to use, or a model spec's name,
+ *                               // which runs as the ephemeral agent a chat on that spec gets
  *   "messages": [...],          // Required: Array of chat messages
  *   "stream": true,             // Optional: Whether to stream (default: false)
  *   "conversation_id": "...",   // Optional: Conversation ID for context

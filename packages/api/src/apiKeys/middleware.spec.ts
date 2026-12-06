@@ -28,6 +28,92 @@ describe('createCheckRemoteAgentAccess', () => {
   });
 });
 
+describe('createCheckRemoteAgentAccess with a model spec', () => {
+  const modelSpecs = {
+    list: [
+      {
+        name: 'rasoi-haiku',
+        label: 'claude-haiku-5-5',
+        mcpServers: ['rasoi'],
+        preset: { endpoint: 'Rasoi', endpointType: 'custom', model: 'claude-haiku-5-5' },
+      },
+      {
+        name: 'agent-spec',
+        label: 'An agent',
+        preset: { endpoint: 'agents', agent_id: 'agent_private' },
+      },
+    ],
+  };
+
+  function appWith(getAgent: jest.Mock, check = createCheckRemoteAgentAccess) {
+    const checkAccess = check({
+      getAgent,
+      getEffectivePermissions: jest.fn(async () => PermissionBits.VIEW),
+    });
+    const app = express();
+    app.use(express.json());
+    app.use((req, _res, next) => {
+      Object.assign(req, {
+        user: { id: new Types.ObjectId().toString(), role: 'USER' },
+        config: { modelSpecs },
+      });
+      next();
+    });
+    const seen: { spec?: string; agent?: unknown } = {};
+    app.post('/chat', checkAccess, (req, res) => {
+      const r = req as unknown as { remoteModelSpec?: { name: string }; agent?: unknown };
+      seen.spec = r.remoteModelSpec?.name;
+      seen.agent = r.agent;
+      res.status(204).send();
+    });
+    return { app, seen };
+  }
+
+  it('runs a configured spec when no saved agent has that id', async () => {
+    const getAgent = jest.fn(async () => null);
+    const { app, seen } = appWith(getAgent);
+
+    const response = await request(app).post('/chat').send({ model: 'rasoi-haiku' });
+
+    expect(response.status).toBe(204);
+    expect(seen.spec).toBe('rasoi-haiku');
+    expect(seen.agent).toBeUndefined();
+  });
+
+  it('prefers a saved agent over a spec of the same name', async () => {
+    const getAgent = jest.fn(async () => ({ _id: new Types.ObjectId() }));
+    const { app, seen } = appWith(getAgent);
+
+    const response = await request(app).post('/chat').send({ model: 'rasoi-haiku' });
+
+    expect(response.status).toBe(204);
+    expect(seen.spec).toBeUndefined();
+    expect(seen.agent).toBeDefined();
+  });
+
+  it('does not run a spec that points at an agent, or a name nobody configured', async () => {
+    const getAgent = jest.fn(async () => null);
+    const { app } = appWith(getAgent);
+
+    for (const model of ['agent-spec', 'claude-haiku-5-5']) {
+      const response = await request(app).post('/chat').send({ model });
+      expect(response.status).toBe(404);
+      expect(response.body.error.code).toBe('model_not_found');
+    }
+  });
+
+  it('is not offered to event triggers', async () => {
+    const getAgent = jest.fn(async () => null);
+    const { app } = appWith(getAgent, createCheckAgentTriggerAccess);
+
+    const response = await request(app)
+      .post('/chat')
+      .send({ target: { agentId: 'rasoi-haiku' } });
+
+    expect(response.status).toBe(404);
+  });
+});
+
 describe('createCheckAgentTriggerAccess', () => {
   it('authorizes the actual event target instead of a top-level model field', async () => {
     const getAgent = jest.fn(async () => ({ _id: new Types.ObjectId() }));

@@ -110,6 +110,7 @@ const { checkSessionsAlive, loadCodeApiKey } = require('~/server/services/Files/
 const {
   getLinkedInstructionsResolver,
 } = require('~/server/services/Endpoints/agents/linkedInstructions');
+const { loadModelSpecAgent } = require('~/server/services/Endpoints/agents/remoteModelSpec');
 const { getEndpointModelsConfig } = require('~/server/controllers/ModelController');
 const { filterFilesByAgentAccess } = require('~/server/services/Files/permissions');
 const { resolveConfigServers } = require('~/server/services/MCP');
@@ -441,7 +442,12 @@ const executeOpenAIChatCompletion = async (envelope, { req, res }) => {
       return handleExecutionError({ error, res, context, appConfig });
     },
     execute: async (execution) => {
-      const agentPromise = db.getAgent({ id: agentId });
+      /** `model` is a saved agent's id, or — when `checkAgentPermission` found no
+       *  agent by that id but a model spec by that name — the spec, run as the
+       *  ephemeral agent a chat message on it gets. */
+      const agentPromise = req.remoteModelSpec
+        ? loadModelSpecAgent(req, req.remoteModelSpec)
+        : db.getAgent({ id: agentId });
       // Validation may return before this promise is awaited; preserve the original
       // promise for the later await while avoiding an unhandled speculative rejection.
       agentPromise.catch(() => {});
