@@ -94,6 +94,10 @@ export async function loadDefaultInterface({
     customWelcome: interfaceConfig?.customWelcome ?? defaults.customWelcome,
     // rasoi: the deployment's AI usage JSON, shown in the sidebar (.rasoi/README.md).
     rasoiUsage: interfaceConfig?.rasoiUsage,
+    // rasoi: the welcome screen's mark, placeholder and suggestions (PLAT15).
+    rasoiStarters: interfaceConfig?.rasoiStarters,
+    landingIcon: interfaceConfig?.landingIcon,
+    composerPlaceholder: interfaceConfig?.composerPlaceholder,
     customStylesheet: interfaceConfig?.customStylesheet,
     landingHeading: interfaceConfig?.landingHeading ?? defaults.landingHeading,
     landingFooter: interfaceConfig?.landingFooter ?? defaults.landingFooter,

@@ -45,6 +45,34 @@ describe('loadDefaultInterface', () => {
     expect(unset?.rasoiUsage).toBeUndefined();
   });
 
+  it("passes the welcome screen's mark, placeholder and suggestions through", async () => {
+    const config: Partial<TCustomConfig> = {
+      interface: {
+        landingIcon: '/chat/ui/assets/icon-192x192.png',
+        composerPlaceholder: 'Ask Rasoi AI',
+        rasoiStarters: '/api/ai/starters',
+      },
+    };
+    const set = await loadDefaultInterface({ config, configDefaults: getConfigDefaults() });
+    expect(set?.landingIcon).toBe('/chat/ui/assets/icon-192x192.png');
+    expect(set?.composerPlaceholder).toBe('Ask Rasoi AI');
+    expect(set?.rasoiStarters).toBe('/api/ai/starters');
+    const unset = await loadDefaultInterface({ config: {}, configDefaults: getConfigDefaults() });
+    expect(unset?.landingIcon).toBeUndefined();
+    expect(unset?.composerPlaceholder).toBeUndefined();
+    expect(unset?.rasoiStarters).toBeUndefined();
+  });
+
+  it('accepts only same-origin paths for the welcome mark and the suggestions', () => {
+    expect(interfaceSchema.safeParse({ landingIcon: '/chat/ui/assets/i.png' }).success).toBe(true);
+    expect(interfaceSchema.safeParse({ rasoiStarters: '/api/ai/starters' }).success).toBe(true);
+    for (const bad of ['//evil.example/x.png', 'https://evil.example/x.png', '/a\\b', 'x.png']) {
+      expect(interfaceSchema.safeParse({ landingIcon: bad }).success).toBe(false);
+      expect(interfaceSchema.safeParse({ rasoiStarters: bad }).success).toBe(false);
+    }
+    expect(interfaceSchema.safeParse({ composerPlaceholder: 'x'.repeat(81) }).success).toBe(false);
+  });
+
   it('accepts only a same-origin path for the rasoi usage prefix', () => {
     for (const ok of ['/api/ai', '/a/b?c=d']) {
       expect(interfaceSchema.safeParse({ rasoiUsage: ok }).success).toBe(true);

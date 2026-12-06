@@ -73,6 +73,10 @@ export default function Landing({ centerFormOnLanding }: { centerFormOnLanding: 
     assistant_id: conversation?.assistant_id,
   });
 
+  /** rasoi: the deployment's one mark on the welcome screen, whichever model spec is
+   *  chosen (`interface.landingIcon`). An agent or assistant keeps its own avatar. */
+  const landingIcon = entity ? undefined : startupConfig?.interface?.landingIcon;
+
   const modelSpec = useMemo(
     () => getModelSpec({ specName: conversation?.spec, startupConfig }),
     [conversation?.spec, startupConfig],
@@ -161,6 +165,35 @@ export default function Landing({ centerFormOnLanding }: { centerFormOnLanding: 
     ? localize('com_ui_temporary')
     : (resolvedWelcome ?? scheduledGreeting);
 
+  let avatar = (
+    <ConvoIcon
+      agentsMap={agentsMap}
+      assistantMap={assistantMap}
+      conversation={conversation}
+      endpointsConfig={endpointsConfig}
+      containerClassName={containerClassName}
+      context="landing"
+      className="text-text-primary h-2/3 w-2/3"
+      size={41}
+    />
+  );
+  if (isTemporary) {
+    avatar = (
+      <div className={containerClassName}>
+        <HatGlasses className="text-text-primary h-2/3 w-2/3" aria-hidden="true" />
+      </div>
+    );
+  } else if (landingIcon) {
+    avatar = (
+      <img
+        src={landingIcon}
+        alt=""
+        data-testid="landing-icon"
+        className="size-full rounded-full object-cover"
+      />
+    );
+  }
+
   return (
     <div
       className={`flex h-full transform-gpu flex-col items-center justify-center pb-16 transition-all duration-200 ${centerFormOnLanding ? 'max-h-full sm:max-h-0' : 'max-h-full'} ${getDynamicMargin}`}
@@ -171,22 +204,7 @@ export default function Landing({ centerFormOnLanding }: { centerFormOnLanding: 
         >
           <div className={`relative size-10 justify-center ${textHasMultipleLines ? 'mb-2' : ''}`}>
             <div className="avatar-stroke size-full rounded-full dark:after:shadow-none">
-              {isTemporary ? (
-                <div className={containerClassName}>
-                  <HatGlasses className="text-text-primary h-2/3 w-2/3" aria-hidden="true" />
-                </div>
-              ) : (
-                <ConvoIcon
-                  agentsMap={agentsMap}
-                  assistantMap={assistantMap}
-                  conversation={conversation}
-                  endpointsConfig={endpointsConfig}
-                  containerClassName={containerClassName}
-                  context="landing"
-                  className="text-text-primary h-2/3 w-2/3"
-                  size={41}
-                />
-              )}
+              {avatar}
             </div>
             {startupConfig?.showBirthdayIcon && (
               <TooltipAnchor

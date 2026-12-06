@@ -76,6 +76,14 @@ through a pull request.
   the wide-screen sidebar while `/chat` frames LibreChat. Upstream candidate.
 - `ThemeProvider` repaints on a `storage` event for `color-theme`, so the frame
   follows rasoi.io's dark mode live. Upstream candidate.
+- The new-chat screen (rasoi-labs ROADMAP PLAT16): `interface.landingIcon` draws
+  one mark on the welcome whichever model spec is chosen (`Chat/Landing.tsx`; an
+  agent keeps its avatar), `interface.composerPlaceholder` replaces "Message
+  <model>" for a spec chat (`hooks/Input/useTextarea.ts`), and
+  `interface.rasoiStarters` names rasoi.io's suggestions, drawn under the
+  composer by `Chat/Input/RasoiStarters.tsx` through `ChatPane`'s
+  `startersBelow` slot, in the space the usage card chose, falling back to a
+  spec's `conversation_starters`. The first two are upstream candidates.
 - `OPENID_BACKCHANNEL_LOGOUT` adds `POST /oauth/openid/backchannel-logout`
   (`packages/api/src/auth/openid/backchannel.ts`): a logout token from the
   provider retires every token of that subject, as a password reset does, and

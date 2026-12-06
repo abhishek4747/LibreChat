@@ -30,7 +30,7 @@ const ScreenMessages = lazy(loadScreenMessages);
 
 export type ChatScreenProps = Pick<
   ChatPaneProps,
-  'index' | 'landing' | 'renderColumn' | 'starters'
+  'index' | 'landing' | 'renderColumn' | 'starters' | 'startersBelow'
 > & {
   /** The routed conversation. */
   conversationId?: string;
@@ -81,6 +81,7 @@ export default function ChatScreen({
   landing,
   renderColumn,
   starters,
+  startersBelow,
   renderHeader,
   renderBadge,
   renderMessages,
@@ -129,6 +130,7 @@ export default function ChatScreen({
       landing={landing}
       renderColumn={renderColumn}
       starters={starters}
+      startersBelow={startersBelow}
       readOnlyNote={chrome.readOnly ? localize('com_ui_subagent_thread_read_only') : undefined}
       composer={renderComposer?.({
         isLanding: view.isLanding,

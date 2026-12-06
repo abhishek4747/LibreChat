@@ -25,6 +25,9 @@ export type ChatPaneProps = {
   renderColumn?: (column: ReactNode, view: { isLanding: boolean }) => ReactNode;
   /** Shown above the composer on the welcome screen, such as conversation starters. */
   starters?: ReactNode;
+  /** rasoi: shown under the composer on the welcome screen, as suggestions are on
+   *  ChatGPT's; the deployment's own suggestions (`interface.rasoiStarters`). */
+  startersBelow?: ReactNode;
   /** The composer. */
   composer?: ReactNode;
   /** Replaces the composer with a note, for a conversation the reader cannot continue. */
@@ -70,6 +73,7 @@ export default function ChatPane(props: ChatPaneProps): ReactElement {
     badge,
     renderColumn,
     starters,
+    startersBelow,
     composer,
     readOnlyNote,
     composerFooter,
@@ -145,6 +149,7 @@ export default function ChatPane(props: ChatPaneProps): ReactElement {
           ) : (
             composer
           )}
+          {isLanding && startersBelow}
           {composerFooter}
           {bandFooter}
         </div>

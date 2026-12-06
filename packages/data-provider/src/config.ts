@@ -3445,6 +3445,28 @@ export const interfaceSchema = z
       .string()
       .regex(/^\/(?![/\\])[^\\]*$/)
       .optional(),
+    /** rasoi: the same-origin path of the deployment's suggested first messages
+     *  (`/api/ai/starters`), drawn under the composer on the welcome screen in place
+     *  of a model spec's `conversation_starters`, which stay the fallback when the
+     *  request fails. `GET` answers `{ starters: [{ text, mode, name, monogram,
+     *  accent, accent_dark }] }`; `mode: 'fill'` puts the text in the composer to
+     *  finish at its `___` instead of sending it. Sent with `X-Space` when
+     *  `rasoiUsage` has chosen one. A path only, as for `rasoiUsage`. */
+    rasoiStarters: z
+      .string()
+      .regex(/^\/(?![/\\])[^\\]*$/)
+      .optional(),
+    /** rasoi: one mark for the welcome screen, whichever model spec is chosen: a
+     *  same-origin path to an image. The model menu keeps each spec's own icon;
+     *  an agent keeps its avatar and a temporary chat its glasses. */
+    landingIcon: z
+      .string()
+      .regex(/^\/(?![/\\])[^\s"'<>\\]+$/)
+      .optional(),
+    /** rasoi: the composer's placeholder for a model-spec chat ("Ask Rasoi AI"),
+     *  instead of "Message <model>": the model's name is already in the menu. An
+     *  agent or assistant keeps "Message <name>". */
+    composerPlaceholder: z.string().max(80).optional(),
     /** rasoi: retired. The framed panel it named became `rasoiUsage`; still
      *  accepted so a config written for an older image parses, and ignored. */
     rasoiPanel: z.string().optional(),

@@ -26,6 +26,7 @@ import {
   getEntity,
   checkIfScrollable,
 } from '~/utils';
+import { useGetStartupConfig, useInteractionHealthCheck } from '~/data-provider';
 import { useAssistantsMapContext } from '~/Providers/AssistantsMapContext';
 import { useLatestMessageMeta } from '~/hooks/Messages/useLatestMessage';
 import { useChatFormContext, useUploadModalContext } from '~/Providers';
@@ -35,7 +36,6 @@ import { useAgentsMapContext } from '~/Providers/AgentsMapContext';
 import { useChatSettings } from '~/Providers/ChatSettingsContext';
 import useGetSender from '~/hooks/Conversations/useGetSender';
 import useUploadOptions from '~/hooks/Files/useUploadOptions';
-import { useInteractionHealthCheck } from '~/data-provider';
 import { useChatContext } from '~/Providers/ChatContext';
 import { globalAudioId } from '~/common';
 import { useLocalize } from '~/hooks';
@@ -71,6 +71,9 @@ export default function useTextarea({
 }) {
   const localize = useLocalize();
   const getSender = useGetSender();
+  const { data: startupConfig } = useGetStartupConfig();
+  /** rasoi: "Ask Rasoi AI" for a model-spec chat (`interface.composerPlaceholder`). */
+  const composerPlaceholder = startupConfig?.interface?.composerPlaceholder;
   const { setValue } = useChatFormContext();
   const isComposing = useRef(false);
   const agentsMap = useAgentsMapContext();
@@ -202,6 +205,10 @@ export default function useTextarea({
         return placeholder;
       }
 
+      if (composerPlaceholder && !isAssistant && !isAgent) {
+        return composerPlaceholder;
+      }
+
       let sender: string | undefined;
       if (isAssistant || isAgent) {
         sender = getEntityName({ name: entityName, isAgent, localize });
@@ -247,6 +254,7 @@ export default function useTextarea({
     latestMessage,
     isNotAppendable,
     placeholder,
+    composerPlaceholder,
   ]);
 
   const handleKeyDown = useCallback(

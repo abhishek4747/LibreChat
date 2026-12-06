@@ -271,3 +271,43 @@ describe('Landing heading', () => {
     expect(screen.queryByText('Data Analyst')).not.toBeInTheDocument();
   });
 });
+
+describe("Landing's mark (rasoi: interface.landingIcon)", () => {
+  beforeEach(() => {
+    mockConversation = { endpoint: 'custom', spec: 'rasoi-haiku', iconURL: 'anthropic' };
+    mockAgentsMap = undefined;
+    mockAssistantMap = undefined;
+    mockInterfaceConfig = {};
+  });
+
+  it("draws the deployment's mark whichever model spec is chosen", () => {
+    mockInterfaceConfig = { landingIcon: '/chat/ui/assets/icon-192x192.png' };
+    renderLanding();
+    expect(screen.getByTestId('landing-icon')).toHaveAttribute(
+      'src',
+      '/chat/ui/assets/icon-192x192.png',
+    );
+    expect(screen.queryByTestId('convo-icon')).not.toBeInTheDocument();
+  });
+
+  it("keeps the model's icon when no mark is configured", () => {
+    renderLanding();
+    expect(screen.getByTestId('convo-icon')).toBeInTheDocument();
+    expect(screen.queryByTestId('landing-icon')).not.toBeInTheDocument();
+  });
+
+  it('leaves an agent its own avatar', () => {
+    mockInterfaceConfig = { landingIcon: '/chat/ui/assets/icon-192x192.png' };
+    mockConversation = { endpoint: 'agents', agent_id: 'agent-1' };
+    mockAgentsMap = { 'agent-1': { id: 'agent-1', name: 'Helper' } };
+    renderLanding();
+    expect(screen.getByTestId('convo-icon')).toBeInTheDocument();
+    expect(screen.queryByTestId('landing-icon')).not.toBeInTheDocument();
+  });
+
+  it('keeps the glasses on a temporary chat', () => {
+    mockInterfaceConfig = { landingIcon: '/chat/ui/assets/icon-192x192.png' };
+    renderLanding({ isTemporary: true });
+    expect(screen.queryByTestId('landing-icon')).not.toBeInTheDocument();
+  });
+});

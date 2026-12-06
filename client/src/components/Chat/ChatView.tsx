@@ -25,6 +25,8 @@ import ConversationStarters from './Input/ConversationStarters';
 import ProjectBadge from '~/components/Projects/ProjectBadge';
 import { OwnerTextProvider } from './Messages/PrivateText';
 import { TargetContext } from '~/Providers/TargetContext';
+import { useGetStartupConfig } from '~/data-provider';
+import RasoiStarters from './Input/RasoiStarters';
 import useTarget from '~/hooks/Chat/target';
 import { useAddedResponse } from '~/hooks';
 import Presentation from './Presentation';
@@ -83,6 +85,8 @@ function ChatViewPane({
   const autoSendText = useRecoilValue(store.autoSendText);
   const speechSettingsInitialized = useRecoilValue(store.speechSettingsInitialized);
   const centerFormOnLanding = useRecoilValue(store.centerFormOnLanding);
+  const { data: startupConfig } = useGetStartupConfig();
+  const rasoiStarters = !!startupConfig?.interface?.rasoiStarters;
   const pendingAction = useAtomValue(
     pendingApprovalActionFamily(conversationId ?? Constants.NEW_CONVO),
   );
@@ -191,7 +195,10 @@ function ChatViewPane({
                                 {column}
                               </OwnerTextProvider>
                             )}
-                            starters={<ConversationStarters />}
+                            /* rasoi: the deployment's own suggestions go under the
+                            composer and replace the spec's (interface.rasoiStarters). */
+                            starters={rasoiStarters ? null : <ConversationStarters />}
+                            startersBelow={rasoiStarters ? <RasoiStarters /> : null}
                             renderComposer={({ isLanding, footerBelow, project, placeholder }) => (
                               /* Typing a first message is the cue that the list is next. */
                               <div className="contents" onFocusCapture={warmMessages}>

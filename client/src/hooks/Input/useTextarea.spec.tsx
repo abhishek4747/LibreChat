@@ -107,8 +107,10 @@ jest.mock('~/hooks/Files/useUploadOptions', () => ({
   })),
 }));
 
+const mockStartupConfig: { data?: { interface?: { composerPlaceholder?: string } } } = {};
 jest.mock('~/data-provider', () => ({
   useInteractionHealthCheck: jest.fn(() => jest.fn(async () => true)),
+  useGetStartupConfig: jest.fn(() => mockStartupConfig),
 }));
 
 jest.mock('~/Providers/ChatContext', () => ({
@@ -1161,5 +1163,27 @@ describe('useTextarea clipboard routing in unified mode', () => {
     await waitFor(() => expect(mockRouteFiles).toHaveBeenCalledTimes(1));
     expect(mockRouteFiles.mock.calls[0][1]).toBe(EToolResources.context);
     expect(mockOpenModal).not.toHaveBeenCalled();
+  });
+});
+
+describe('useTextarea placeholder (rasoi: interface.composerPlaceholder)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockActivePrompt = undefined;
+    mockPendingComposerText = undefined;
+    mockConversation = { endpoint: 'openAI', conversationId: 'convo-1' };
+    mockStartupConfig.data = undefined;
+  });
+
+  it("names the deployment's assistant instead of the model when configured", async () => {
+    mockStartupConfig.data = { interface: { composerPlaceholder: 'Ask Rasoi AI' } };
+    const { textArea } = renderTextareaHook();
+    await waitFor(() => expect(textArea.getAttribute('placeholder')).toBe('Ask Rasoi AI'));
+  });
+
+  it('keeps the usual placeholder when nothing is configured', async () => {
+    const { textArea } = renderTextareaHook();
+    await waitFor(() => expect(textArea.getAttribute('placeholder')).toBeTruthy());
+    expect(textArea.getAttribute('placeholder')).not.toBe('Ask Rasoi AI');
   });
 });
